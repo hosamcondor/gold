@@ -1,0 +1,30 @@
+name: Update gold prices
+on:
+  schedule: [{cron: "17 3 * * *"}]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: update-gold}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.13"}
+      - run: pip install -r scripts/requirements.txt
+      - run: python3 scripts/test_news.py
+      - {id: prices, run: python3 scripts/update.py, continue-on-error: true}
+      - {id: model, run: python3 scripts/model.py, continue-on-error: true}
+      - {id: news, run: python3 scripts/news.py, continue-on-error: true}
+      - {id: log, run: python3 scripts/log.py, continue-on-error: true}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "Update gold prices" && git push)
+      - name: Fail loudly if any part is stale
+        run: |
+          python3 scripts/check.py
+          echo "${{ steps.prices.outcome }} ${{ steps.model.outcome }} ${{ steps.news.outcome }} ${{ steps.log.outcome }}"
+          test "${{ steps.prices.outcome }}${{ steps.model.outcome }}${{ steps.news.outcome }}${{ steps.log.outcome }}" = successsuccesssuccesssuccess
