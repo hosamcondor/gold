@@ -11,7 +11,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // النوع المختار: المضاعف بالنسبة لجرام عيار 21، والشكل
 const IT={g21:['جرام 21',1,'ring','21'],g24:['جرام 24',24/21,'bar','24'],g18:['جرام 18',18/21,'ring','18'],pound:['جنيه دهب',8,'coin','21'],bar:['سبيكة 10 جرام',240/21,'bar','24']};
-let raw=Array.isArray(window.GOLD)&&window.GOLD.length>220?window.GOLD:null,S,it=store.get('item','g21'),span=260,hz=63,tool='buy',nf='all',goal='buy',ch=1,shop=null,own=store.get('mygold',[]),shown=0;
+let raw=Array.isArray(window.GOLD)&&window.GOLD.length>220?window.GOLD:null,S,it=store.get('item','g21'),span=260,hz=63,tool='buy',nf='all',goal='buy',ch=1,shop=null,live=null,own=store.get('mygold',[]),shown=0;
 if(!Object.hasOwn(IT,it))it='g21';own=Array.isArray(own)?own.filter(o=>o&&Number.isFinite(o.g)&&o.g>0&&Number.isFinite(o.c)&&o.c>0&&[18,21,24].includes(o.k)).map(o=>({...o,n:String(o.n??'قطعة').slice(0,40)})):[];
 const base=()=>raw[raw.length-1][2]/OZ*.875,okShop=v=>Number.isFinite(v)&&v>=base()*SELL*.85&&v<=base()*SELL*1.25,U=()=>IT[it][1];
 function calc(){
@@ -166,7 +166,7 @@ function show(anim){
   calc();S.days=days();const u=U(),c=S.c.p,d=(c-S.prev.p)*u,z=S.A[S.A.length-1],o=S.A[S.A.length-22],gu=z[1]/o[1]-1,fu=(z[2]/z[1])/(o[2]/o[1])-1,tot=z[2]/o[2]-1,w=x=>x>=0?'زاد':'نزل',m3=M?.h[63].base;
   $('head').textContent=m3?`سعر الدهب في مصر زاد بعد 3 شهور في ${Math.round(m3.hit*100)} مرة من كل 100`:'سعر الدهب في مصر';$('headn').textContent=m3?`ده اللي حصل من 2006، مش ضمان. من غير نزول الجنيه كانوا ${Math.round(M.h[63].usd_up*100)} من 100.`:'التوقع مش متاح دلوقتي، والأسعار شغالة عادي.';
   price();obj();$('sellp').textContent=`تبيعه للصايغ بحوالي ${n(c*u*SPR)} ج`;$('chg').innerHTML=`<b class="${d>=0?'up':'down'}">${d>=0?'↑ زاد':'↓ نزل'} ${n(Math.abs(d))} ج</b> عن آخر يوم عمل`;
-  const age=(Date.now()-new Date(S.c.d+'T12:00'))/864e5;const old=age>3.5;$('when').textContent='أسعار '+dt(S.c.d);$('age').textContent=old?`السعر ده من ${dt(S.c.d)} وبقى قديم. اسأل الصايغ قبل أي قرار.`:'أسعار '+dt(S.c.d);$('age').classList.toggle('old',old);$('ph').textContent=old?'آخر أسعار عندنا':'أسعار '+dt(S.c.d,{day:'numeric',month:'long'});const ma=M?(new Date(S.c.d)-new Date(M.asof))/864e5:0;$('mage').hidden=!(ma>5);$('mage').textContent=ma>5?`التوقع محسوب من ${dt(M.asof)} ولسه ما اتحدثش.`:'';$('ct').textContent='حركة '+IT[it][0]+' بالجنيه';
+  const age=(Date.now()-new Date(S.c.d+'T12:00'))/864e5;const old=age>3.5;$('when').textContent='أسعار '+dt(S.c.d);$('age').textContent=old?`السعر ده من ${dt(S.c.d)} وبقى قديم. اسأل الصايغ قبل أي قرار.`:live?`سعر لحظي الساعة ${live.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}، بدولار آخر تحديث`:'أسعار '+dt(S.c.d);$('age').classList.toggle('old',old);$('ph').textContent=old?'آخر أسعار عندنا':'أسعار '+dt(S.c.d,{day:'numeric',month:'long'});const ma=M?(new Date(S.c.d)-new Date(M.asof))/864e5:0;$('mage').hidden=!(ma>5);$('mage').textContent=ma>5?`التوقع محسوب من ${dt(M.asof)} ولسه ما اتحدثش.`:'';$('ct').textContent='حركة '+IT[it][0]+' بالجنيه';
   $('sum').textContent=`أسعار ${dt(S.c.d)}. السعر ${c>S.c.a?'أعلى':'أقل'} من متوسط آخر 10 شهور بـ ${p1(c/S.c.a-1)}، وده وصف مش إشارة شراء أو بيع.`;
   const tk=(a,v,x)=>`<span>${a}<b>${v}</b>${x==null?'':` <b class="${x>=0?'up':'down'}">${x>=0?'↑':'↓'} ${p1(x)}</b>`}</span>`,pv=S.A[S.A.length-2],line=tk('عيار 21',n(c)+' ج',c/S.prev.p-1)+tk('عيار 24',n(c*24/21)+' ج')+tk('عيار 18',n(c*18/21)+' ج')+tk('جنيه دهب',n(c*8)+' ج')+tk('الأوقية',n(z[1])+' $',z[1]/pv[1]-1)+tk('الدولار',(z[2]/z[1]).toFixed(2)+' ج',(z[2]/z[1])/(pv[2]/pv[1])-1)+Object.entries(M?FN:{}).map(([k,f])=>tk(f[0],M.factors[k].v.toFixed(f[1])+f[2])).join('');$('tick').innerHTML=line+line;
   $('dec').innerHTML=`في آخر شهر سعر الجرام <b class="${tot>=0?'up':'down'}">${w(tot)} ${p1(tot)}</b>: الأوقية ${w(gu)} ${p1(gu)}، والدولار قدام الجنيه ${w(fu)} ${p1(fu)}.`;
@@ -230,7 +230,14 @@ $('tp0').addEventListener('click',()=>{const p=$('tk').classList.toggle('stop');
 {const o=store.get('gold2');if(o&&o.d===new Date().toDateString()&&okShop(o.v))shop=o.v}
 if(!M)$$('[data-m]').forEach(e=>e.hidden=true);if(shop)$('shop').value=shop;show();go();
 let cw=0;const ro=new ResizeObserver(()=>{if(C.clientWidth!==cw){cw=C.clientWidth;draw()}dchart()});ro.observe(C);ro.observe($('dc'));
-(async()=>{for(const u of['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.min.json','https://latest.currency-api.pages.dev/v1/currencies/xau.min.json'])try{
-  const j=await(await fetch(u)).json(),l=raw[raw.length-1],a=j.xau.usd,b=j.xau.egp;
-  if(/^\d{4}-\d\d-\d\d$/.test(j.date)&&j.date>l[0]&&Math.abs(a/l[1]-1)<.25&&Math.abs(b/l[2]-1)<.6){raw=[...raw,[j.date,a,b]];show()}return}catch(e){}})();
+/* أحدث سعر: ملف اليوم من المصدرين (ناخد الأحدث)، وبعده سعر الأوقية اللحظي بدولار آخر يوم */
+const J=async u=>(await fetch(u,{signal:AbortSignal.timeout(8e3)})).json(),CU='/v1/currencies/xau.min.json';
+async function fresh(){
+  const [x,y,g]=await Promise.allSettled([J('https://latest.currency-api.pages.dev'+CU),J('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest'+CU),J('https://api.gold-api.com/price/XAU')]);let ok=0;
+  for(const r of[x,y]){const j=r.value,l=raw[raw.length-1],a=j?.xau?.usd,b=j?.xau?.egp;if(/^\d{4}-\d\d-\d\d$/.test(j?.date)&&j.date>l[0]&&Math.abs(a/l[1]-1)<.25&&Math.abs(b/l[2]-1)<.6){raw=[...raw,[j.date,a,b]];ok=1}}
+  const p=g.value?.price,t=new Date(g.value?.updatedAt),l=raw[raw.length-1],fx=l[2]/l[1];
+  if(g.value?.currency==='USD'&&Math.abs(p/l[1]-1)<.1&&Date.now()-t<36e5&&t.getUTCDay()%6){const d=t.toISOString().slice(0,10);if(d>=l[0]){raw=[...(d===l[0]?raw.slice(0,-1):raw),[d,p,p*fx]];live=t;ok=1}}
+  if(ok)show();
+}
+fresh();setInterval(()=>{if(!document.hidden&&(document.activeElement===document.body||!document.activeElement))fresh()},3e5);
 }
