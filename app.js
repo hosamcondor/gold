@@ -79,20 +79,20 @@ function fore(){
   $('gl').innerHTML=[['قوة التوقع',w],['النسبة الحقيقية غالبًا بين',`${pc(b.ci[0])} و${pc(b.ci[1])}`],[`نطاق ${IT[it][0]}`,`${n(q(hz,10)*u)} إلى ${n(q(hz,90)*u)} ج`],['مع كل العوامل والحروب',`${r.all.p>.5?'يزيد':'يقل'}، وصحته ${pc(r.all.hit)}`]].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');targ();
 }
 /* يوم بيوم */
-let di=0;
+let di=0,cf=90;
 const EV=[['2027-01-08','تقرير الوظائف الأمريكي'],['2027-01-13','التضخم الأمريكي'],['2027-01-27','قرار الفايدة الأمريكية'],['2027-01-28','اجتماع المركزي المصري (ممكن يتقدم يوم)'],['2027-02-05','تقرير الوظائف الأمريكي'],['2027-02-11','التضخم الأمريكي'],['2027-03-25','اجتماع المركزي المصري']];
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function days(){
   if(!M)return[];
-  const d=new Date(S.c.d+'T12:00'),R=[];
-  while(R.length<M.d.length){d.setDate(d.getDate()+1);const w=d.getDay(),k=iso(d);if(w===0||w===6||/-(01-01|12-25)$/.test(k))continue;const x=M.d[R.length],s=x.s,f=z=>S.c.p*Math.exp(z*s);R.push({d:k,p:f(x.m),lo:f(x.lo),hi:f(x.hi),x,ev:EV.find(e=>e[0]===k)?.[1]})}
+  const d=new Date(S.c.d+'T12:00'),R=[];let last=+d,wk=0;
+  while(R.length<M.d.length){d.setDate(d.getDate()+1);const w=d.getDay(),k=iso(d);if(w===0||w===6||/-(01-01|12-25)$/.test(k))continue;if((d-last)/864e5>2.5)wk++;last=+d;const x=M.d[R.length],h=R.length+1,s=x.s*Math.sqrt((h+.3*wk)/(1.06*h)),f=z=>S.c.p*Math.exp(z*s);R.push({d:k,p:f(x.m),lo:f(cf===90?x.lo90:x.lo),hi:f(cf===90?x.hi90:x.hi),x,ev:EV.find(e=>e[0]===k)?.[1]})}
   return R;
 }
 const chip=(q,i,on)=>`<button type="button" data-i="${i}" aria-pressed="${on}"><span>${dt(q.d,{weekday:'long'})}</span><span class="m">${dt(q.d,{day:'numeric',month:'long'})}</span><b>${n(q.p*U())}</b>${q.ev?'<i title="يوم فيه حدث مهم"></i>':''}</button>`;
 function daily(scroll){
   if(!M)return;
   const R=S.days,q=R[di],u=U(),x=q.x,ch=(q.p-S.c.p)*u,er=q.p*u*x.err;
-  $('dd').innerHTML=`<span>${dt(q.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><span class="num">${n(q.p*u)} ج</span><p>السعر المتوقع ل${IT[it][0]}، <b class="${ch>=0?'up':'down'}">${ch>=0?'↑ أعلى':'↓ أقل'} من آخر سعر بـ ${n(Math.abs(ch))} ج</b></p><dl><div><dt>النطاق المحتمل (80%)</dt><dd>${n(q.lo*u)} إلى ${n(q.hi*u)} ج</dd></div><div><dt>احتمال يبقى أعلى من آخر سعر</dt><dd>${pc(x.up)}</dd></div><div><dt>الخطأ المعتاد</dt><dd>حوالي ${n(er)} ج</dd></div><div><dt>نسبة صحة الاتجاه</dt><dd>${pc(x.hit)}</dd></div><div><dt>النسبة الحقيقية غالبًا بين</dt><dd>${pc(x.ci[0])} و${pc(x.ci[1])}</dd></div></dl>${q.ev?`<p style="margin:10px 0 0"><b>في اليوم ده:</b> ${q.ev}. ممكن السعر يتحرك أكتر من المعتاد.</p>`:''}`;
+  $('dd').innerHTML=`<span>${dt(q.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><br><span class="m">${IT[it][0]} غالبًا هيبقى من</span><span class="num rg">${n(q.lo*u)} إلى ${n(q.hi*u)} ج</span><p>النطاق ده طلع صح <b>${pc(cf===90?x.cover90:x.cover)}</b> من المرات في الاختبار، و${pc(cf===90?x.last90:x.last)} في آخر سنتين.</p><dl><div><dt>السعر المتوقع</dt><dd>${n(q.p*u)} ج</dd></div><div><dt>عن آخر سعر</dt><dd class="${ch>=0?'up':'down'}">${ch>=0?'↑ أعلى':'↓ أقل'} بـ ${n(Math.abs(ch))} ج</dd></div><div><dt>احتمال يبقى أعلى من آخر سعر</dt><dd>${pc(x.up)}</dd></div><div><dt>الخطأ المعتاد</dt><dd>حوالي ${n(er)} ج</dd></div><div><dt>نسبة صحة الاتجاه</dt><dd>${pc(x.hit)}</dd></div><div><dt>النسبة الحقيقية غالبًا بين</dt><dd>${pc(x.ci[0])} و${pc(x.ci[1])}</dd></div></dl>${q.ev?`<p style="margin:10px 0 0"><b>في اليوم ده:</b> ${q.ev}. ممكن السعر يتحرك أكتر من المعتاد.</p>`:''}`;
   $('ds').innerHTML=R.map((q,i)=>chip(q,i,i===di)).join('');$('d5').innerHTML=R.slice(0,5).map((q,i)=>chip(q,i,false)).join('');
   $('d5n').textContent=`السعر المتوقع لأول يوم قريب من آخر سعر لأن حركة اليوم الواحد صعب تتوقع. الخطأ المعتاد لأول يوم حوالي ${n(R[0].p*u*R[0].x.err)} ج، وبيكبر كل ما نبعد.`;
   const a=M.d[0],b=M.d[M.d.length-1];$('dnote').textContent=`في الاختبار، السعر المتوقع ما كانش أدق من إننا نقول «السعر هيفضل زي النهارده» بفرق يُذكر. الخطأ المعتاد ${p1(a.err)} لأول يوم و${p1(b.err)} لليوم الـ30. اعتمد على النطاق أكتر من الرقم.`;
@@ -107,6 +107,7 @@ function dchart(){
   o+=`<path d="M${c0}L${P('hi',R).join('L')}L${P('lo',R).reverse().join('L')}Z" fill="var(--pri)" opacity=".18"/><path d="M${A.map((q,i)=>X(i)+' '+Y(q.p)).join('L')}" fill="none" stroke="var(--gold)" stroke-width="2.5"/><path d="M${c0}L${P('p',R).join('L')}" fill="none" stroke="var(--pri)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
   const q=R[di],x=X(T0+1+di);o+=`<line x1="${x}" x2="${x}" y1="${Y(q.hi)}" y2="${Y(q.lo)}" stroke="var(--pri)" stroke-width="2"/><circle cx="${x}" cy="${Y(q.p)}" r="7" fill="var(--pri)" stroke="var(--card)" stroke-width="2"/><text x="${X(T0/2)}" y="${H-6}" text-anchor="middle" fill="var(--mute)">آخر شهر</text><text x="${X(T0+R.length/2)}" y="${H-6}" text-anchor="middle" fill="var(--ink)">المتوقع</text>`;el.innerHTML=o;
 }
+seg('cf',()=>[[90,'90% (أضمن)'],[80,'80% (أضيق)']],()=>cf,k=>{cf=+k;S.days=days();daily();trk()});
 const pickDay=(i,s)=>{di=Math.max(0,Math.min(S.days.length-1,i));daily(s)};
 $('ds').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const i=+b.dataset.i,l=$('ds').scrollLeft;pickDay(i);$('ds').scrollLeft=l;$('ds').children[i].focus({preventScroll:true})}});
 $('d5').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){di=+b.dataset.i;location.hash='forecast-days'}});
@@ -180,7 +181,8 @@ if(M){$('at').innerHTML=HS.map(h=>`<tr><td>${HN[h]}</td><td><b>${pc(M.h[h].base.
 $('cmp').textContent=HS.every(h=>M.h[h].all.brier>=M.h[h].base.brier)?'والنتيجة: العوامل ما خلتش التوقع أدق.':'والنتيجة مختلطة حسب المدة.';
 $('cov').textContent=HS.map(h=>`${HN[h]} ${pc(M.h[h].cover)}`).join('، ')}
 if(T){const t=HS.filter(h=>T.h[h]?.n);$('trk').innerHTML='<strong>المحاسبة على الواقع:</strong> '+(t.length?t.map(h=>`${HN[h]} صاب ${T.h[h].base} من ${T.h[h].n}`).join('، ')+'.':`بنسجل التوقعات من ${dt(T.from)}. أول نتيجة بعد 5 أيام عمل.`)}
-if(T){const D=T.days||[],k=1/OZ*.875*SELL;$('dt2').innerHTML='<h3 style="margin-top:18px">توقع كل يوم قصاد اللي حصل</h3>'+(D.length?`<div class="scroll"><table><thead><tr><th>اليوم</th><th>توقعنا</th><th>حصل</th><th>جوه النطاق؟</th></tr></thead><tbody>${[...D].reverse().slice(0,10).map(r=>`<tr><td>${dt(r.d,{day:'numeric',month:'long'})}</td><td>${n(r.p*k)}</td><td><b>${n(r.a*k)}</b></td><td>${r.in?'أيوه':'لأ'}</td></tr>`).join('')}</tbody></table></div>`:`<p class="m">بدأنا نسجل من ${dt(T.from)}. أول مقارنة هتظهر بعد يوم العمل الجاي.</p>`)}
+function trk(){if(!T)return;const K=cf===90?'in90':'in',[w,o]=T.hit?.[K]||[0,0],D=T.days||[],k=1/OZ*.875*SELL;$('dt2').innerHTML='<h3 style="margin-top:18px">توقع كل يوم قصاد اللي حصل</h3>'+(o?`<p>عدد الأيام اللي السعر وقع فيها جوه نطاق الـ${cf}%: <b>${w} من ${o}</b></p>`:'')+(D.length?`<div class="scroll"><table><thead><tr><th>اليوم</th><th>توقعنا</th><th>حصل</th><th>جوه النطاق؟</th></tr></thead><tbody>${[...D].reverse().slice(0,10).map(r=>`<tr><td>${dt(r.d,{day:'numeric',month:'long'})}</td><td>${n(r.p*k)}</td><td><b>${n(r.a*k)}</b></td><td>${r[K]==null?'ما اتسجلش':r[K]?'أيوه':'لأ'}</td></tr>`).join('')}</tbody></table></div>`:`<p class="m">بدأنا نسجل من ${dt(T.from)}. أول مقارنة هتظهر بعد يوم العمل الجاي.</p>`)}
+trk();
 {const td=new Date(new Date().toDateString());$('cal').innerHTML=EV.filter(e=>new Date(e[0]+'T12:00')>=td).slice(0,4).map(e=>{const k=Math.round((new Date(e[0]+'T00:00')-td)/864e5);return `<li><div class="h"><span>${e[1]}</span><span class="m">${dt(e[0],{day:'numeric',month:'long'})}${k?`، باقي ${pl(k,['يوم','يومين','أيام','يوم'])}`:'، النهارده'}</span></div></li>`}).join('')||'<li class="m">المواعيد محتاجة تحديث.</li>'}
 if(N){const z=N.items.length-N.up-N.down;$('nets').innerHTML=`<b class="up">ممكن يرفع: ${N.up}</b>، <b class="down">ممكن ينزّل: ${N.down}</b>، مش واضح: ${Math.max(0,z)}. آخر تحديث ${new Date(N.at.replace('Z',':00Z')).toLocaleString(L,{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}.${N.failed?.length?` مصادر ما وصلتش: ${esc(N.failed.join('، '))}.`:''}${Date.now()-new Date(N.at.replace('Z',':00Z'))>2*864e5?' <b class="down">الأخبار دي قديمة.</b>':''}`;$('meter').innerHTML=`<i style="flex:${N.up};background:var(--up)"></i><i style="flex:${Math.max(0,z)};background:var(--line)"></i><i style="flex:${N.down};background:var(--down)"></i>`}
 /* القوايم والتنقل */

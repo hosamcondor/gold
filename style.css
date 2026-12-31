@@ -67,3 +67,4 @@ footer.w{margin-top:64px}.seg .btn{background:var(--pri);border-color:var(--pri)
 #hh{scroll-margin-top:100px}
 
 .est{margin-top:16px}.est i{display:block;position:relative;height:14px;border-radius:7px;background:var(--tint);margin:4px 0}.est i::before{content:"";display:block;height:100%;width:var(--p);border-radius:7px;background:var(--pri);transition:width .35s}.est u{position:absolute;top:-4px;width:3px;height:22px;background:var(--gold);border-radius:2px;box-shadow:0 0 0 2px var(--card)}#tb button{direction:ltr}
+.cfr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}.cfr .seg{margin:0}#dd .num.rg{font-size:clamp(24px,6.4vw,32px);line-height:1.35}

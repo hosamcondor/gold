@@ -1,6 +1,6 @@
 """يسجل توقع النهارده ويحسم القديم بالسعر الفعلي. يكتب forecasts.csv و track.js."""
 import csv, json, os
-from datetime import date
+from datetime import date, timedelta
 H = os.path.dirname(os.path.abspath(__file__)); F = f"{H}/forecasts.csv"
 js = lambda n: json.loads(open(f"{H}/../{n}").read().split("=", 1)[1].rstrip(";\n"))
 M = js("model.js")
@@ -16,12 +16,23 @@ with open(F, "w", newline="") as f: w = csv.DictWriter(f, K, lineterminator="\n"
 D = f"{H}/daily.csv"; Q = list(csv.DictReader(open(D))) if os.path.exists(D) else []
 import math
 if fresh and not any(r["date"] == t for r in Q):
-    Q += [{"date": t, "h": h, "pred": round(px[-1] * math.exp(M["d"][h - 1]["m"] * M["d"][h - 1]["s"]), 1), "lo": round(px[-1] * math.exp(M["d"][h - 1]["lo"] * M["d"][h - 1]["s"]), 1), "hi": round(px[-1] * math.exp(M["d"][h - 1]["hi"] * M["d"][h - 1]["s"]), 1)} for h in (1, 5, 21)]
-with open(D, "w", newline="") as f: w = csv.DictWriter(f, ["date", "h", "pred", "lo", "hi"], lineterminator="\n"); w.writeheader(); w.writerows(Q)
+    days, e = [], date.fromisoformat(t)
+    while len(days) < 21:
+        e += timedelta(1)
+        if e.weekday() < 5 and e.strftime("%m-%d") not in ("01-01", "12-25"): days.append(e)
+    def f(x, k, h):
+        w = sum((b - a).days >= 3 for a, b in zip([date.fromisoformat(t), *days], days[:h]))
+        return round(px[-1] * math.exp(x[k] * x["s"] * math.sqrt((h + .3 * w) / (1.06 * h))), 1)
+    Q += [{"date": t, "h": h, "pred": f(x, "m", h), **{k: f(x, k, h) for k in ("lo", "hi", "lo90", "hi90")}} for h in (1, 5, 21) for x in [M["d"][h - 1]]]
+with open(D, "w", newline="") as f: w = csv.DictWriter(f, ["date", "h", "pred", "lo", "hi", "lo90", "hi90"], restval="", lineterminator="\n"); w.writeheader(); w.writerows(Q)
 T = {"from": L[0]["date"] if L else t, "logged": len(L), "h": {}}
 for h in M["h"]:
     D = [r for r in L if str(r["h"]) == h and r["date"] in ix and ix[r["date"]] + int(h) < len(px)]
     up = [px[ix[r["date"]] + int(h)] > px[ix[r["date"]]] for r in D]
     T["h"][h] = {"n": len(D), "base": sum((float(r["base"]) > .5) == u for r, u in zip(D, up)), "all": sum((float(r["all"]) > .5) == u for r, u in zip(D, up))}
-T["days"] = [{"d": P[ix[r["date"]] + 1]["date"], "p": float(r["pred"]), "a": px[ix[r["date"]] + 1], "in": float(r["lo"]) <= px[ix[r["date"]] + 1] <= float(r["hi"])} for r in Q if str(r["h"]) == "1" and r["date"] in ix and ix[r["date"]] + 1 < len(px)][-30:]
+def day(r):
+    i = ix[r["date"]] + 1; a = px[i]; ok = lambda lo, hi: float(r[lo]) <= a <= float(r[hi]) if r.get(lo) else None
+    return {"d": P[i]["date"], "p": float(r["pred"]), "a": a, "in": ok("lo", "hi"), "in90": ok("lo90", "hi90")}
+W = [day(r) for r in Q if str(r["h"]) == "1" and r["date"] in ix and ix[r["date"]] + 1 < len(px)]
+T["days"] = W[-30:]; T["hit"] = {k: [sum(x[k] is True for x in W), sum(x[k] is not None for x in W)] for k in ("in", "in90")}
 open(f"{H}/../track.js", "w").write("window.TRACK=" + json.dumps(T) + ";\n"); print(T)
