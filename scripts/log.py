@@ -20,11 +20,12 @@ if fresh and not any(r["date"] == t for r in Q):
     while len(days) < 21:
         e += timedelta(1)
         if e.weekday() < 5 and e.strftime("%m-%d") not in ("01-01", "12-25"): days.append(e)
+    W = 50 / (.875 * 1.0352 / 31.1035)  # 50 جنيه في جرام 21، محسوبة على سعر الأوقية
     def f(x, k, h):
         w = sum((b - a).days >= 3 for a, b in zip([date.fromisoformat(t), *days], days[:h]))
         return round(px[-1] * math.exp(x[k] * x["s"] * math.sqrt((h + .3 * w) / (1.06 * h))), 1)
-    Q += [{"date": t, "h": h, "pred": f(x, "m", h), **{k: f(x, k, h) for k in ("lo", "hi", "lo90", "hi90")}} for h in (1, 5, 21) for x in [M["d"][h - 1]]]
-with open(D, "w", newline="") as f: w = csv.DictWriter(f, ["date", "h", "pred", "lo", "hi", "lo90", "hi90"], restval="", lineterminator="\n"); w.writeheader(); w.writerows(Q)
+    Q += [{"date": t, "h": h, "pred": f(x, "m", h), **{k: f(x, k, h) for k in ("lo", "hi", "lo90", "hi90")}, **({"lo100": round(f(x, "m", h) - W, 1), "hi100": round(f(x, "m", h) + W, 1)} if h == 1 else {})} for h in (1, 5, 21) for x in [M["d"][h - 1]]]
+with open(D, "w", newline="") as f: w = csv.DictWriter(f, ["date", "h", "pred", "lo", "hi", "lo90", "hi90", "lo100", "hi100"], restval="", lineterminator="\n"); w.writeheader(); w.writerows(Q)
 T = {"from": L[0]["date"] if L else t, "logged": len(L), "h": {}}
 for h in M["h"]:
     D = [r for r in L if str(r["h"]) == h and r["date"] in ix and ix[r["date"]] + int(h) < len(px)]
@@ -32,7 +33,7 @@ for h in M["h"]:
     T["h"][h] = {"n": len(D), "base": sum((float(r["base"]) > .5) == u for r, u in zip(D, up)), "all": sum((float(r["all"]) > .5) == u for r, u in zip(D, up))}
 def day(r):
     i = ix[r["date"]] + 1; a = px[i]; ok = lambda lo, hi: float(r[lo]) <= a <= float(r[hi]) if r.get(lo) else None
-    return {"d": P[i]["date"], "p": float(r["pred"]), "a": a, "in": ok("lo", "hi"), "in90": ok("lo90", "hi90")}
+    return {"d": P[i]["date"], "p": float(r["pred"]), "a": a, "in": ok("lo", "hi"), "in90": ok("lo90", "hi90"), "in100": ok("lo100", "hi100")}
 W = [day(r) for r in Q if str(r["h"]) == "1" and r["date"] in ix and ix[r["date"]] + 1 < len(px)]
-T["days"] = W[-30:]; T["hit"] = {k: [sum(x[k] is True for x in W), sum(x[k] is not None for x in W)] for k in ("in", "in90")}
+T["days"] = W[-30:]; T["hit"] = {k: [sum(x[k] is True for x in W), sum(x[k] is not None for x in W)] for k in ("in", "in90", "in100")}
 open(f"{H}/../track.js", "w").write("window.TRACK=" + json.dumps(T) + ";\n"); print(T)

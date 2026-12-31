@@ -58,16 +58,20 @@ for h in (5, 21, 63):
 # لأن الحركة من الجمعة للاتنين أكبر: كل إجازة أسبوع بتتحسب 0.3 يوم زيادة (نفس المعادلة في days() في app.js وفي log.py)
 gap = np.r_[(g.index[1:] - g.index[:-1]).days.values >= 3, False]; cg = np.r_[0, np.cumsum(gap)]
 allg = pos[keep]; out["d"] = []
+W100 = 50 / (egp[now] / 31.1035 * .875 * 1.0352)  # نص نطاق الـ100 جنيه كنسبة من سعر جرام 21
 for h in range(1, 31):
     d = allg[allg + h < len(g)]; ret = np.log(egp[d + h] / egp[d]); s_ = scale(h)[d] * np.sqrt((h + .3 * (cg[d + h] - cg[d])) / (1.06 * h)); z = ret / s_
-    md = np.full(len(d), np.nan); cv = md.copy(); c9 = md.copy()
+    md = np.full(len(d), np.nan); cv = md.copy(); c9 = md.copy(); n1 = md.copy(); n0 = md.copy()
     for a in range(1000, len(d), 21):
         tr = d + h <= d[a]; te = slice(a, a + 21); lo, m, hi, l9, h9 = np.quantile(z[tr], [.1, .5, .9, .05, .95])
         md[te] = m * s_[te]; cv[te] = (z[te] >= lo) & (z[te] <= hi); c9[te] = (z[te] >= l9) & (z[te] <= h9)
+        n1[te] = np.abs(ret[te] - md[te]) <= W100; n0[te] = np.searchsorted(np.sort(np.abs(z[tr] - m)), W100 / s_[te], "right") / tr.sum()
     t = ~np.isnan(md); e = np.abs(np.exp(md[t] - ret[t]) - 1); e0 = np.abs(np.exp(-ret[t]) - 1); hit = ((md[t] > 0) == (ret[t] > 0)).astype(float)
+    like = t & (s_ > .85 * scale(h)[now]) & (s_ < 1.2 * scale(h)[now])  # أيام حركتها زي دلوقتي
     q = np.quantile(z, [.1, .5, .9, .05, .95]); f = lambda x, n=3: round(float(x), n)
     out["d"].append({"s": f(scale(h)[now], 5), "lo": f(q[0]), "m": f(q[1]), "hi": f(q[2]), "lo90": f(q[3]), "hi90": f(q[4]), "hit": f(hit.mean()), "ci": ci(hit, max(20, 2 * h)),
-        "err": f(np.median(e), 4), "err0": f(np.median(e0), 4), "cover": f(np.nanmean(cv)), "cover90": f(np.nanmean(c9)), "last": f(cv[-500:].mean()), "last90": f(c9[-500:].mean()), "up": f((ret > 0).mean())})
+        "err": f(np.median(e), 4), "err0": f(np.median(e0), 4), "cover": f(np.nanmean(cv)), "cover90": f(np.nanmean(c9)), "last": f(cv[-500:].mean()), "last90": f(c9[-500:].mean()), "up": f((ret > 0).mean()),
+        "q": [f(x, 2) for x in np.quantile(z, [.005, *np.arange(1, 40) / 40, .995])], "n100": [f(n0[like].mean()), f(n1[like].mean()), int(like.sum())] if like.sum() >= 200 else None})
 # حركة آخر شهر وعلاقتها المعتادة بالدهب في نفس الشهر (تفسير، مش توقع)
 ser = {"dxy": np.log(al("dxy")), "tnx": al("tnx"), "vix": np.log(al("vix")), "oil": np.log(oil), "gpr": np.log(gpr.clip(lower=5))}
 val = {"dxy": al("dxy"), "tnx": al("tnx"), "vix": al("vix"), "oil": al("oil"), "gpr": gpr}
