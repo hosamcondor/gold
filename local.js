@@ -1,1 +1,1 @@
-window.LOCAL={"at": "2027-01-01T12:03Z", "buy": 5565.0, "sell": 5615.0, "oz": 3577.93, "f": 1.0465, "spr": 0.9911};
+window.LOCAL={"at": "2027-01-01T12:15Z", "oz": 3577.629883, "buy": 5568.6, "sell": 5603.6, "f": 1.0445, "spr": 0.99375, "src": [["آي صاغة", "https://market.isagha.com/prices", 5615.0, 5565.0], ["جولدن سيركل", "https://golden-circle.net/ar/prices", 5592.21, 5572.21]]};

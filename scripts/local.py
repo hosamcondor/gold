@@ -1,20 +1,37 @@
-"""سعر السوق المصري من آي صاغة: بنحسب منه فرق السوق المحلي عن السعر العالمي (f) ونسبة شراء الصايغ (spr)."""
+"""سعر السوق المصري: السعر الأوسط من كذا موقع. بنحسب منه فرق السوق المحلي عن العالمي (f) ونسبة شراء الصايغ (spr).
+المواقع اللي في SRC ما لقيناش في شروطها منع للقراءة الآلية (اتراجعت 1/1/2027). dahabchart وgoldbullioneg بيمنعوها، وeDahab ودهب زمان بيقيّدوا استخدام بياناتهم، فما نضيفهمش من غير إذن."""
 import csv, html, json, os, re, sys, urllib.request
 from datetime import datetime, timezone
-H = os.path.dirname(os.path.abspath(__file__)); URL = "https://market.isagha.com/prices"
-num = lambda s: float(s.replace(",", ""))
-def parse(s):
-    t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style).*?</\1>", "", s))))
-    K = {int(k): (num(b), num(a)) for k, b, a in re.findall(r"عيار (\d\d) (?:\S )?شراء ([\d.,]+) ج\.م بيع ([\d.,]+) ج\.م", t)}
-    oz = re.search(r"أوقية الذهب (?:\S )?شراء [\d.,]+ \$ بيع ([\d.,]+) \$", t)
-    return K[21], K[18], num(oz[1])
-def premium(sell, oz, fx): return sell / (oz * fx / 31.1035 * .875)
-def sane(buy, sell, k18, oz, fx):
-    return abs(k18 / sell * 21 / 18 - 1) < .01 and .95 <= buy / sell <= 1 and .97 <= premium(sell, oz, fx) <= 1.15
+from statistics import median
+H = os.path.dirname(os.path.abspath(__file__)); N = r"([\d,]+(?:\.\d+)?)"
+SRC = {
+    "آي صاغة": ("https://market.isagha.com/prices", rf"عيار 21 (?:\S )?شراء {N} ج\.م بيع {N} ج\.م"),
+    "جولدن سيركل": ("https://golden-circle.net/ar/prices", rf"جرام عيار 21 (?:\S )?{N} ج\.م {N} ج\.م"),
+}
+text = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style).*?</\1>", "", s))))
+def parse(pat, s):
+    a, b = (float(x.replace(",", "")) for x in re.search(pat, text(s)).groups()); return min(a, b), max(a, b)  # الأعلى هو اللي الزبون بيدفعه
+def pick(P, world, old):
+    """P: {اسم: (شراء، بيع)}، وworld: سعر جرام 21 العالمي بالجنيه"""
+    P = {k: v for k, v in P.items() if .97 <= v[1] / world <= 1.15 and .95 <= v[0] / v[1] <= 1}
+    if not P: return None
+    m = median(v[1] for v in P.values()); P = {k: v for k, v in P.items() if abs(v[1] / m - 1) < .02}
+    if not P: return None
+    sell, buy = median(v[1] for v in P.values()), median(v[0] for v in P.values()); f = sell / world
+    if len(P) == 1 and old and abs(f / old - 1) > .02: return None  # مصدر واحد وبعيد عن آخر مرة: ما نصدقوش
+    return {"buy": round(buy, 2), "sell": round(sell, 2), "f": round(f, 4), "spr": round(buy / sell, 5), "src": [[k, SRC[k][0], v[1], v[0]] for k, v in P.items()]}
+def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (gold price site)"}), timeout=30).read().decode()
 if __name__ == "__main__":
-    r = list(csv.DictReader(open(f"{H}/history.csv")))[-1]; fx = float(r["xauegp"]) / float(r["xauusd"])
-    s = urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (gold price site)"}), timeout=30).read().decode()
-    (buy, sell), (_, k18), oz = parse(s)
-    if not sane(buy, sell, k18, oz, fx): sys.exit(f"odd prices: {buy} {sell} {k18} {oz} {fx}")
-    d = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "buy": buy, "sell": sell, "oz": oz, "f": round(premium(sell, oz, fx), 4), "spr": round(buy / sell, 5)}
-    open(f"{H}/../local.js", "w").write("window.LOCAL=" + json.dumps(d) + ";\n"); print(d)
+    F = f"{H}/../local.js"
+    try: old = json.loads(open(F).read().split("=", 1)[1].rstrip(";\n"))["f"]
+    except Exception: old = None
+    r = list(csv.DictReader(open(f"{H}/history.csv")))[-1]; oz = float(r["xauusd"]); fx = float(r["xauegp"]) / oz
+    try: oz = float(json.loads(get("https://api.gold-api.com/price/XAU"))["price"])
+    except Exception as e: print("live ounce failed", e)
+    P = {}
+    for k, (u, pat) in SRC.items():
+        try: P[k] = parse(pat, get(u))
+        except Exception as e: print("failed", u, repr(e)[:120])
+    d = pick(P, oz * fx / 31.1035 * .875, old); print(P, d)
+    if not d: sys.exit("no usable local price")
+    open(F, "w").write("window.LOCAL=" + json.dumps({"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "oz": oz, **d}, ensure_ascii=False) + ";\n")

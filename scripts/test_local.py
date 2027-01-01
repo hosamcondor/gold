@@ -1,7 +1,11 @@
-from local import parse, sane
-p = "<b>18K</b> عيار 18 <i>▲</i> شراء 4770 ج.م بيع 4,812.75 ج.م عيار 21 ▲ شراء 5565 ج.م بيع 5,615 ج.م أوقية الذهب ▲ شراء 3577.33 $ بيع 3577.93 $"
-assert parse(p) == ((5565, 5615), (4770, 4812.75), 3577.93), parse(p)
-assert parse(p.replace("▲ ", "")) == parse(p)
-assert sane(5565, 5615, 4812.75, 3577.93, 53.3)
-assert not sane(5565, 5615, 4812.75, 3577.93, 40) and not sane(5615, 5565, 4812.75, 3577.93, 53.3) and not sane(5565, 5615, 5000, 3577.93, 53.3)
+from local import SRC, parse, pick
+E = "تالت"; SRC[E] = ("u", "")  # مصدر تالت للاختبار بس
+A, G = (SRC[k][1] for k in list(SRC)[:2])
+assert parse(A, "عيار 21 <i>▲</i> شراء 5565 ج.م بيع 5,615 ج.م") == (5565, 5615)
+assert parse(G, "جرام عيار 21 — 5,591.37 ج.م 5,571.37 ج.م") == (5571.37, 5591.37)
+a, g, e = SRC; P = {a: (5565, 5615), g: (5571, 5591), e: (5585, 5605)}
+d = pick(P, 5365, 1.0465); assert (d["buy"], d["sell"], len(d["src"])) == (5571, 5605, 3)
+assert len(pick({**P, g: (5765, 5800)}, 5365, None)["src"]) == 2  # واحد بعيد بيتشال
+assert pick({a: (9000, 9100)}, 5365, None) is None and pick({}, 5365, 1.04) is None
+assert pick({a: (5765, 5800)}, 5365, 1.0465) is None and pick({a: (5565, 5615)}, 5365, 1.0465)
 print("local price rules ok")
