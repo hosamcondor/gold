@@ -29,11 +29,25 @@ RULES = [("حرب وتوتر", 1, 0, C("airstrike", "airstrikes", "strikes", "mi
  ("الجنيه المصري", 0, 1, C("pound devaluation", "egyptian pound falls", "تعويم الجنيه", "تراجع الجنيه", "انخفاض الجنيه")),
  ("الجنيه المصري", 0, -1, C("egyptian pound gains", "imf tranche", "ارتفاع الجنيه", "تحسن الجنيه", "شريحه صندوق النقد"))]
 INFO = C("fomc", "federal reserve", "interest rates", "inflation", "الفيدرالي", "اسعار الفائده", "البنك المركزي", "التضخم", "سعر الدولار", "النفط", "oil prices")
-NEG = {norm(x) for x in ("no", "not", "denies", "rejects", "without", "لا", "لم", "لن", "ينفي", "نفي", "يرفض", "رفض", "يستبعد", "دون")}
+NEG = {norm(x) for x in ("no", "not", "denies", "rejects", "without", "لا", "لم", "لن", "ينفي", "نفي", "يرفض", "رفض", "يستبعد", "دون", "عدم", "whether")}
 BREAK = C("collapses", "collapse", "violated", "violates", "violation", "violations", "breaks down", "fail", "fails", "failed", "is over", "ends", "انهيار", "خرق", "فشل")
-UNSURE = C("may", "could", "might", "possible", "calls for", "forecast", "expected", "قد", "ربما", "يدعو", "لحشد", "سيناريوهات", "توقعات", "متوقع")
+UNSURE = C("may", "could", "might", "possible", "calls for", "forecast", "expected", "weighs", "threatens", "قد", "ربما", "يدعو", "لحشد", "سيناريوهات", "توقعات", "متوقع")
 CIVIL = C("rail", "train", "doctors", "nurses", "teachers", "workers", "union", "lightning", "pay")
 LOOKBACK = C("apologised", "apologized", "anniversary", "years ago", "legality", "reasons", "analysis", "ذكري")  # كلام عن حدث قديم، مش حدث جديد
+HOLDS = C("holds", "holding", "extended", "extends", "صامد", "صمود", "تمديد")  # الهدنة مستمرة
+TRADE = C("trade war", "tariff", "tariffs", "رسوم جمركيه", "حرب تجاريه", "الحرب التجاريه")
+AFTER = re.compile(r"\b(?:after|inside|targeted (?:by|in)|hit by|aftermath|victims of|cubans?|residents)\b.*\bstrikes\b|\bstrikes\b.*\b(?:will help|were for)\b")  # تقارير عن ضربة حصلت خلاص
+PLACES = [C(*p) for p in (("gaza", "hamas", "غزه", "حماس"), ("lebanon", "hezbollah", "لبنان", "حزب الله"), ("iran", "ايران", "طهران", "اصفهان", "بندر عباس"), ("ukraine", "russia", "kyiv", "اوكرانيا", "روسيا", "كييف"), ("cuba", "cubans", "havana", "كوبا"), ("yemen", "houthi", "اليمن", "الحوثي"), ("syria", "سوريا"), ("sudan", "السودان"), ("taiwan", "china", "تايوان", "الصين"), ("venezuela", "فنزويلا"))]
+def once(items):
+    """كذا خبر عن نفس الصراع في نفس الاتجاه بيتحسبوا مرة واحدة، والأحدث هو اللي بيتحسب"""
+    seen = set()
+    for i in items:
+        v = i["g"] + i["e"]
+        if i["c"] not in ("حرب وتوتر", "تهدئة", "ممرات البترول") or not v: continue
+        k = {(n, v > 0) for n, L in enumerate(PLACES) if hit(L, norm(i["t"]))}
+        if k and k <= seen: i["g"] = i["e"] = 0; i["c"] = "متابعة لنفس الحدث"
+        seen |= k
+    return items
 hit = lambda L, s: next((m for m in (r.search(s) for r in L) if m), None)
 def score(title):
     """(تصنيف, أثر على العالمي, أثر محلي, الكلمة) أو None لو الخبر مش متعلق."""
@@ -45,9 +59,11 @@ def score(title):
         m = hit(L, s)
         if not m or (cat == "الفايدة الأمريكية" and not hit(FED, s)): continue
         if cat == "حرب وتوتر" and hit(CIVIL, s): continue
+        if cat == "حرب وتوتر" and hit(TRADE, s): return ("حرب تجارية", 0, 0, "")
+        if cat == "حرب وتوتر" and AFTER.search(s): u = 0
         if old: u = e = 0
         neg = bool(NEG & set(s[:m.start()].split()[-3:])); k = (cat, u, e)
-        if cat == "تهدئة" and not old and (neg or hit(BREAK, s)): u = 1
+        if cat == "تهدئة" and not old and (neg or hit(BREAK, s)) and not hit(HOLDS, s): u = 1
         elif neg: u, e = (-u, e) if cat == "الفايدة الأمريكية" else (0, 0)
         w = .5 if hit(UNSURE, s) else 1; H_[cat] = (cat, u * w, e * w, m.group(0).strip())
     if "تهدئة" in H_ and "حرب وتوتر" in H_: return ("حرب وتهدئة معًا", 0, 0, "")
@@ -75,7 +91,7 @@ def main():
     for i in sorted(items, key=lambda x: x["d"], reverse=True):
         a = tok(i["t"])
         if all(len(a & tok(o["t"])) / len(a | tok(o["t"])) < .6 for o in out): out.append(i)
-    cats = {}
+    once(out); cats = {}
     for i in out: cats.setdefault(i["c"], []).append(i["g"] + i["e"])
     act = [max(-3, min(3, sum(v))) / 3 for v in cats.values() if any(v)]
     net = round(sum(act) / len(act), 2) if act else 0
