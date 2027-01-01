@@ -331,9 +331,15 @@ async function fresh(){
 }
 /* تثبيت كتطبيق */
 if('serviceWorker'in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-{let ev=null;const app=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
-$('inst').hidden=app;$('insth').textContent=ios?'من سفاري: دوس زرار المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».':'من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».';
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('instb').hidden=false;$('insth').textContent='أيقونة على الشاشة ويفتح على طول، من غير متجر.'});
-$('instb').addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('instb').hidden=true});addEventListener('appinstalled',()=>$('inst').hidden=true)}
+{let ev=null;const U=navigator.userAgent,app=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(U)||(/Macintosh/.test(U)&&navigator.maxTouchPoints>1),inapp=/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Messenger/i.test(U),pc=!ios&&!/Android|Mobile/.test(U);
+const gone=()=>{$('inst').hidden=$('dl').hidden=true;if($('dlg').open)$('dlg').close()};
+$('inst').hidden=$('dl').hidden=!!app;$('instb').hidden=false;$('insth').textContent='أيقونة على الشاشة ويفتح على طول، من غير متجر.';
+const get=async()=>{
+  if(ev){const e=ev;ev=null;e.prompt();await e.userChoice;return}
+  const L=inapp?[ios?'إنت فاتح من جوه تطبيق تاني. من القايمة اختار «فتح في Safari».':'إنت فاتح من جوه تطبيق تاني. من القايمة اختار «فتح في Chrome».','دوس «حمّل التطبيق» هناك تاني.']:ios?['دوس زرار المشاركة (مربع وفيه سهم لفوق).','اختار «إضافة إلى الشاشة الرئيسية».','دوس «إضافة».']:pc?['دوس علامة التثبيت اللي في آخر خانة العنوان، أو افتح قايمة المتصفح.','اختار «تثبيت».','لو مش موجودة، جرب من Chrome أو Edge.']:['افتح قايمة المتصفح (⋮).','اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».','دوس «تثبيت». لو التطبيق متثبت عندك، هتلاقيه وسط تطبيقاتك.'];
+  $('dls').innerHTML=L.map(x=>`<li>${x}</li>`).join('');$('dlg').showModal();
+};
+$('dl').addEventListener('click',get);$('instb').addEventListener('click',get);$('dlx').addEventListener('click',()=>$('dlg').close());$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});addEventListener('appinstalled',gone)}
 fresh();setInterval(()=>{if((!document.hidden||als.some(a=>!a.hit))&&(document.activeElement===document.body||!document.activeElement))fresh()},3e5);
 }
