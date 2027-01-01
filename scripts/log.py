@@ -1,6 +1,6 @@
 """يسجل توقع النهارده ويحسم القديم بالسعر الفعلي. يكتب forecasts.csv و track.js."""
 import csv, json, os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 H = os.path.dirname(os.path.abspath(__file__)); F = f"{H}/forecasts.csv"
 js = lambda n: json.loads(open(f"{H}/../{n}").read().split("=", 1)[1].rstrip(";\n"))
 M = js("model.js")
@@ -10,7 +10,8 @@ P = [r for r in csv.DictReader(open(f"{H}/history.csv")) if date.fromisoformat(r
 ix = {r["date"]: i for i, r in enumerate(P)}; px = [float(r["xauegp"]) for r in P]
 K = ["date", "h", "base", "all", "news"]; L = list(csv.DictReader(open(F))) if os.path.exists(F) else []
 t = P[-1]["date"]
-fresh = ix.get(M["asof"], -9) >= len(P) - 2  # ما نسجلش توقع قديم على إنه بتاع النهارده
+# سعر يوم t بيطلع أول اليوم، يعني بيعادل إغلاق t-1 في بيانات التوقع. فـ asof لازم يبقى t أو يوم العمل اللي قبله، وبيتسجل مع وقت كتابة التوقع في stamps.csv
+fresh = ix.get(M["asof"], -9) >= len(P) - 2
 if fresh and not any(r["date"] == t for r in L): L += [{"date": t, "h": h, "base": m["base"]["p"], "all": m["all"]["p"], "news": N["net"]} for h, m in M["h"].items()]
 with open(F, "w", newline="") as f: w = csv.DictWriter(f, K, lineterminator="\n"); w.writeheader(); w.writerows(L)
 D = f"{H}/daily.csv"; Q = list(csv.DictReader(open(D))) if os.path.exists(D) else []
@@ -26,6 +27,8 @@ if fresh and not any(r["date"] == t for r in Q):
     def f(x, k, h):
         w = sum((b - a).days >= 3 for a, b in zip([date.fromisoformat(t), *days], days[:h]))
         return round(px[-1] * math.exp(x[k] * x["s"] * math.sqrt((h + .3 * w) / (1.06 * h))), 1)
+    A = f"{H}/stamps.csv"; new = not os.path.exists(A)  # ملف منفصل، عشان سطور السجل القديمة ما تتغيرش خالص
+    with open(A, "a") as s: s.write(("date,asof,logged_at\n" if new else "") + f'{t},{M["asof"]},{datetime.now(timezone.utc):%Y-%m-%dT%H:%MZ}\n')
     Q += [{"date": t, "h": h, "pred": f(x, "m", h), **{k: f(x, k, h) for k in ("lo", "hi", "lo90", "hi90")}, **({"lo100": round(f(x, "m", h) - W, 1), "hi100": round(f(x, "m", h) + W, 1)} if h == 1 else {})} for h in (1, 5, 21) for x in [M["d"][h - 1]]]
 with open(D, "w", newline="") as f: w = csv.DictWriter(f, ["date", "h", "pred", "lo", "hi", "lo90", "hi90", "lo100", "hi100"], restval="", lineterminator="\n"); w.writeheader(); w.writerows(Q)
 T = {"from": L[0]["date"] if L else t, "logged": len(L), "h": {}}

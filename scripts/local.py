@@ -38,4 +38,7 @@ if __name__ == "__main__":
     T = datetime.now(timezone.utc); t = T.strftime("%Y-%m-%d"); hist = [h for h in O.get("hist", []) if h[0] != t]
     if T.weekday() < 5: hist.append([t, d["f"]])  # آخر قراءة في كل يوم تداول
     d["hist"] = hist[-90:]
+    with open(f"{H}/readings.csv", "a") as s:  # سجل كل قراءة: الوقت والمصدر والبيع والشراء، ودخلت في الحساب ولا لأ
+        if not s.tell(): s.write("read_at,source,sell,buy,used\n")
+        for k, v in P.items(): s.write(f"{T:%Y-%m-%dT%H:%MZ},{SRC[k][0].split('/')[2]},{v[1]},{v[0]},{int(any(x[0] == k for x in d['src']))}\n")
     open(F, "w").write("window.LOCAL=" + json.dumps({"at": T.strftime("%Y-%m-%dT%H:%MZ"), "oz": oz, **d}, ensure_ascii=False) + ";\n")

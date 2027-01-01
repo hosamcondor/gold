@@ -76,6 +76,17 @@ for h in range(1, 31):
     out["d"].append({"s": f(scale(h)[now], 5), "lo": f(q[0]), "m": f(q[1]), "hi": f(q[2]), "lo90": f(q[3]), "hi90": f(q[4]), "hit": f(hit.mean()), "ci": ci(hit, max(20, 2 * h)),
         "err": f(np.median(e), 4), "err0": f(np.median(e0), 4), "cover": f(np.nanmean(cv)), "cover90": f(np.nanmean(c9)), "last": f(cv[-500:].mean()), "last90": f(c9[-500:].mean()), "up": f((ret > 0).mean()),
         "q": [f(x, 2) for x in np.quantile(z, [.005, *np.arange(1, 40) / 40, .995])], "n100": [f(n0[like].mean()), f(n1[like].mean()), int(like.sum())] if like.sum() >= 200 else None})
+# السجل بيتحسم بأسعار history.csv، مش بأسعار الاختبار. فبنجرب نفس النطاقات، بنفس الترتيب الزمني، على مصدر الحسم نفسه.
+# سعر يوم t في الملف بيطلع أول اليوم، فأقرب حاجة ليه إغلاق t-1 هنا. عشان كده آخر بيانات مسموح بيها هي t-1
+def settle(h):
+    P = pd.read_csv(f"{H}/history.csv", parse_dates=["date"]).set_index("date")["xauegp"]
+    P = P[[d.weekday() < 5 and d.strftime("%m-%d") not in ("01-01", "12-25") for d in P.index]]; p, D = P.values, P.index
+    d = allg[allg + h < len(g)]; s1 = scale(h); z = np.log(egp[d + h] / egp[d]) / (s1[d] * np.sqrt((h + .3 * (cg[d + h] - cg[d])) / (1.06 * h))); R = []
+    for i in range(len(p) - h):
+        a = g.index.searchsorted(D[i]) - 1; lo, hi, l9, h9 = np.quantile(z[d + h <= a], [.1, .9, .05, .95]); q = D[i:i + h + 1]
+        x = np.log(p[i + h] / p[i]) / (s1[a] * np.sqrt((h + .3 * ((q[1:] - q[:-1]).days >= 3).sum()) / (1.06 * h))); R.append((lo <= x <= hi, l9 <= x <= h9))
+    m = np.mean(R, 0); return {"n": len(R), "in": round(float(m[0]), 3), "in90": round(float(m[1]), 3), "last90": round(float(np.mean([r[1] for r in R[-250:]])), 3), "from": str(D[0].date())}
+out["settle"] = {h: settle(h) for h in (1, 5, 21)}; print("settle", out["settle"])
 # حركة آخر شهر وعلاقتها المعتادة بالدهب في نفس الشهر (تفسير، مش توقع)
 ser = {"dxy": np.log(al("dxy")), "tnx": al("tnx"), "vix": np.log(al("vix")), "oil": np.log(oil), "gpr": np.log(gpr.clip(lower=5))}
 val = {"dxy": al("dxy"), "tnx": al("tnx"), "vix": al("vix"), "oil": al("oil"), "gpr": gpr}
