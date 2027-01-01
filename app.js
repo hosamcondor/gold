@@ -12,7 +12,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // النوع المختار: المضاعف بالنسبة لجرام عيار 21، والشكل
 const IT={g21:['جرام 21',1,'ring','21'],g24:['جرام 24',24/21,'bar','24'],g22:['جرام 22',22/21,'ring','22'],g18:['جرام 18',18/21,'ring','18'],g14:['جرام 14',14/21,'ring','14'],pound:['جنيه دهب',8,'coin','21'],bar:['سبيكة 10 جرام',240/21,'bar','24']};
 let raw=Array.isArray(window.GOLD)&&window.GOLD.length>220?window.GOLD:null,S,it=store.get('item','g21'),span=260,hz=63,tool='buy',nf='all',goal='buy',ch=1,shop=null,live=null,own=store.get('mygold',[]),shown=0;
-if(!Object.hasOwn(IT,it))it='g21';own=Array.isArray(own)?own.filter(o=>o&&Number.isFinite(o.g)&&o.g>0&&Number.isFinite(o.c)&&o.c>0&&[14,18,21,22,24].includes(o.k)).map(o=>({...o,n:String(o.n??'قطعة').slice(0,40)})):[];
+if(!Object.hasOwn(IT,it))it='g21';const clean=a=>Array.isArray(a)?a.filter(o=>o&&Number.isFinite(o.g)&&o.g>0&&o.g<=1e5&&Number.isFinite(o.c)&&o.c>0&&o.c<=1e12&&[14,18,21,22,24].includes(o.k)).map(o=>({n:String(o.n??'قطعة').slice(0,40),g:o.g,k:o.k,c:o.c})):[];own=clean(own);let fxd=raw?.[raw.length-1][0];
 const base=()=>raw[raw.length-1][2]/OZ*.875,okShop=v=>Number.isFinite(v)&&v>=base()*SELL*.85&&v<=base()*SELL*1.25,U=()=>IT[it][1];
 function calc(){
   const wk=raw.filter(r=>{const d=new Date(r[0]+'T12:00').getDay();return d>0&&d<6}),z=raw[raw.length-1],A=wk[wk.length-1]===z?wk:[...wk,z],f=shop?shop/base():SELL;let sum=0;
@@ -183,6 +183,47 @@ function mine(){
 }
 $('add').addEventListener('submit',e=>{e.preventDefault();const g=val('sg'),c=val('paid');if(g==null||c==null)return;own.push({n:$('nm').value.trim()||'قطعة '+(own.length+1),g,k:+$('sk').value,c});store.set('mygold',own);['nm','sg','paid'].forEach(i=>$(i).value='');mine()});
 $('pl').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){own.splice(+b.dataset.i,1);store.set('mygold',own);mine()}});
+/* نسخة من الدفتر */
+$('bks').addEventListener('click',()=>{if(!own.length){$('bkm').textContent='دفترك فاضي، ضيف قطعة الأول.';return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'bawsala-gold',v:1,at:iso(new Date()),own},null,1)],{type:'application/json'}));a.download=`daftar-dahab-${iso(new Date())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3e4);$('bkm').textContent='النسخة نزلت في ملفات التنزيل. فيها أوزان وأسعار دهبك، فاحفظها في مكان أمين.'});
+$('bkr').addEventListener('click',()=>$('bkf').click());
+$('bkf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let R=[];try{if(f.size<1e6)R=clean(JSON.parse(await f.text())?.own).slice(0,500)}catch{}
+  if(!R.length){$('bkm').textContent='الملف ده مش نسخة من دفتر بوصلة الدهب. ما غيّرناش حاجة.';return}
+  const K=o=>[o.n,o.g,o.k,o.c].join('|'),have=own.map(K),add=R.filter(o=>{const i=have.indexOf(K(o));if(i<0)return true;have.splice(i,1)});own.push(...add);store.set('mygold',own);mine();$('bkm').textContent=add.length?`رجّعنا ${pl(add.length,['قطعة واحدة','قطعتين','قطع','قطعة'])}.`:'كل القطع دي موجودة عندك فعلًا.'});
+/* السعر جاي منين */
+function srcs(){
+  const age=(Date.now()-new Date(S.c.d+'T12:00'))/864e5,la=LC?(Date.now()-new Date(LC.at.replace('Z',':00Z')))/36e5:1e9,hm=d=>d.toLocaleString(L,{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}),[c,t]=age>3.5?['down','قديم. اسأل الصايغ قبل أي قرار.']:live&&la<30?['up','حديث.']:['','آخر سعر متاح عندنا.'];
+  $('srb').innerHTML=`<b class="${c}">${t}</b>${shop?' الأرقام ماشية دلوقتي على سعر الصايغ اللي كتبته.':''}`;
+  $('srd').innerHTML=[['الأوقية العالمية',live?`لحظي، ${hm(live)}`:dt(S.c.d)],['الدولار بالجنيه','سعر يوم '+dt(fxd,{day:'numeric',month:'long'})],['فرق السوق المصري',LC?hm(new Date(LC.at.replace('Z',':00Z'))):'تقديري ثابت'],['المصنعية والضريبة والدمغة','مش داخلين']].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
+}
+/* سجل التوقعات */
+let rhz=1;const RN={1:'تاني يوم عمل',5:'بعد أسبوع',21:'بعد شهر'};
+function rec(){
+  const r=T?.rec?.[rhz],k=.875*SELL/OZ;if(!r){$('rk').textContent='السجل مش متاح دلوقتي.';$('rt').innerHTML=$('rn').innerHTML=$('rx').innerHTML='';$('rw').textContent='';return}
+  const x=M?.d?.[rhz-1],few=r.n<20,[w,o]=r.in90,D=d=>dt(d,{day:'numeric',month:'long'}),row=(t,[a,b],e)=>b||e?`<div><dt>${t}</dt><dd>${b?`${a} من ${b}${b>=20?` (${pc(a/b)})`:''}`:'لسه'}${e?`<br><span class="m">في الاختبار ${e}</span>`:''}</dd></div>`:'';
+  $('rk').innerHTML=r.n?(o?`<span>السعر وقع جوه نطاق الـ90%</span><span class="num">${w} من ${o}</span>`:`<span>السعر وقع جوه نطاق الـ80%</span><span class="num">${r.in[0]} من ${r.in[1]}</span>`)+(few?'<p><b>العدد لسه قليل ومش بيثبت حاجة.</b> محتاجين 20 توقع على الأقل قبل ما نكتب نسبة.</p>':''):`<h3>لسه مفيش نتيجة</h3><p>أول توقع ${RN[rhz]} هيتحسم ${r.next?'يوم '+D(r.next.d):'قريب'}.</p>`;
+  $('rx').innerHTML=row('نطاق الـ90%',r.in90,x&&pc(x.cover90))+row('نطاق الـ80%',r.in,x&&pc(x.cover))+(rhz===1?row('نطاق الـ100 جنيه',r.in100,x?.n100&&pc(x.n100[0])):'')+(r.n?`<div><dt>متوسط الخطأ</dt><dd>${(r.err*100).toFixed(2)}%</dd></div><div><dt>لو قلنا «زي النهارده»</dt><dd>${(r.err0*100).toFixed(2)}%</dd></div>`:'');
+  $('rw').textContent=r.n>=60?(r.err<r.err0*.9?'توقعنا لحد دلوقتي أدق من اللي يقول السعر هيفضل زي ما هو.':r.err>r.err0*1.1?'توقعنا لحد دلوقتي أقل دقة من اللي يقول السعر هيفضل زي ما هو. اعتمد على النطاق، مش الرقم.':'توقعنا لحد دلوقتي زي اللي يقول السعر هيفضل زي ما هو. الفايدة في النطاق، مش الرقم.'):'بنقارن نفسنا بأبسط توقع ممكن: السعر هيفضل زي النهارده.';
+  const q=r.next;$('rn').innerHTML=q?`<p>اتسجل على سعر يوم ${D(q.m)}، وهيتحسم يوم <b>${dt(q.d,{weekday:'long',day:'numeric',month:'long'})}</b>.</p><dl><div><dt>النطاق</dt><dd>${n(q.lo*k)} إلى ${n(q.hi*k)} ج</dd></div><div><dt>السعر المتوقع</dt><dd>${n(q.p*k)} ج</dd></div></dl>`:'<p class="m">مفيش توقع مستني دلوقتي.</p>';
+  $('rt').innerHTML=r.rows.length?`<div class="scroll"><table><thead><tr><th>اليوم</th><th>النطاق</th><th>توقعنا</th><th>الفعلي</th><th>صح؟</th></tr></thead><tbody>${[...r.rows].reverse().map(a=>{const h=a.in90??a.in;return`<tr><td>${D(a.d)}</td><td>${n(a.lo*k)} إلى ${n(a.hi*k)}${a.in90==null?' <span class="m">(80%)</span>':''}</td><td>${n(a.p*k)}</td><td><b>${n(a.a*k)}</b></td><td><b class="${h?'up':'down'}">${h?'جوه النطاق':'بره النطاق'}</b></td></tr>`}).join('')}</tbody></table></div>`:'<p class="m">الجدول هيتملي أول ما التوقعات تتحسم.</p>';
+}
+seg('rh',()=>[[1,'تاني يوم'],[5,'أسبوع'],[21,'شهر']],()=>rhz,k=>{rhz=+k;rec()});
+/* مقارنة عروض المحلات */
+let cm=store.get('offers',null);cm=Array.isArray(cm)?cm.slice(0,4).map(o=>({n:String(o?.n??'').slice(0,30),k:[24,22,21,18,14].includes(+o?.k)?+o.k:21,g:String(o?.g??'').slice(0,12),t:String(o?.t??'').slice(0,14),b:String(o?.b??'').slice(0,8)})):[];while(cm.length<2)cm.push({n:'',k:21,g:'',t:'',b:''});
+function cmform(){
+  $('cmf').innerHTML=cm.map((o,i)=>`<fieldset class="cmo"><legend>محل ${i+1}</legend>${cm.length>2?`<button type="button" class="cmx" data-x="${i}" aria-label="امسح محل ${i+1}">امسح</button>`:''}<label class="f">الاسم<input data-c="n" data-i="${i}" id="cn${i}" maxlength="30" value="${esc(o.n)}" placeholder="اختياري"></label><label class="f">العيار<select data-c="k" data-i="${i}" id="ck${i}">${[24,22,21,18,14].map(k=>`<option${k===o.k?' selected':''}>${k}</option>`).join('')}</select></label><label class="f">الوزن بالجرام<input data-c="g" data-i="${i}" id="cg${i}" inputmode="decimal" value="${esc(o.g)}"></label><label class="f">السعر النهائي كله<input data-c="t" data-i="${i}" id="ct${i}" inputmode="decimal" value="${esc(o.t)}"></label><label class="f cmw">بيرجعلك كام للجرام لو بعتله<input data-c="b" data-i="${i}" id="cb${i}" inputmode="decimal" value="${esc(o.b)}" placeholder="صفر لو مش عارف"></label></fieldset>`).join('');$('cma').hidden=cm.length>3;
+}
+function cmpr(){
+  let bad=0;const R=cm.map((o,i)=>{const g=num(o.g),t=num(o.t),b=num(o.b),ck=(id,raw,v,lo,hi,m)=>{const ok=raw.trim()===''||(v!=null&&v>=lo&&v<=hi);if($(id))err(id,ok?'':m);if(!ok)bad++;return ok&&raw.trim()!==''};
+    const a=ck('cg'+i,o.g,g,.01,1e5,'اكتب وزن صحيح'),c=ck('ct'+i,o.t,t,1,1e9,'اكتب السعر بالجنيه'),d=ck('cb'+i,o.b,b,0,5000,'اكتب رقم بين 0 و5,000');if(!a||!c)return null;
+    const p=S.c.p*o.k/21,cb=d?b:0,loss=t-(p*SPR+cb)*g;return{nm:o.n.trim()||'محل '+(i+1),g,t,k:o.k,mk:t/g-p,loss,r:loss/t,odd:t<p*g*.985||loss<0}}).filter(Boolean);
+  if(R.length<2){$('cmr').innerHTML=`<h3>${bad?'صلّح الخانة اللي عليها علامة':'اكتب عرضين على الأقل'}</h3><p>الوزن والسعر النهائي لكل محل، وهنرتبهم من الأوفر.</p>`;return}
+  const G=R.filter(r=>!r.odd).sort((a,b)=>a.r-b.r),O=R.filter(r=>r.odd),[x,y]=G,same=x&&y&&x.g===y.g&&x.k===y.k,tie=x&&y&&y.r-x.r<.001;
+  $('cmr').innerHTML=(x&&y?tie?'<span>النتيجة</span><span class="num">متقاربين</span><p>الفرق بينهم بسيط جدًا. اختار اللي فاتورته وسمعته أحسن.</p>':`<span>الأوفر</span><span class="num">${esc(x.nm)}</span><p>${same?`بيوفرلك <b class="up">${n(y.loss-x.loss)} ج</b> عن ${esc(y.nm)}.`:`هتخسر فيه ${p1(x.r)} لو بعت فورًا، مقابل ${p1(y.r)} في ${esc(y.nm)}.`}</p>`:'')+[...G,...O].map(r=>`<dl><div><dt><b>${esc(r.nm)}</b></dt><dd>${n(r.t)} ج</dd></div>${r.odd?`<div><dt class="down" style="color:var(--down)">السعر ده أقل من قيمة الدهب نفسه، أو الاسترداد كبير زيادة. راجع الأرقام، ولو صح اتأكد من العيار والوزن والفاتورة.</dt></div>`:`<div><dt>المصنعية والضريبة للجرام</dt><dd>${n(Math.max(0,r.mk))} ج</dd></div><div><dt>هتخسر لو بعت فورًا</dt><dd>${n(r.loss)} ج (${p1(r.r)})</dd></div>`}</dl>`).join('')+'<p class="m" style="margin-top:10px">محسوبة بسعر الدهب التقديري دلوقتي. العروض محفوظة على جهازك بس.</p>';
+}
+$('cmf').addEventListener('input',e=>{const{c,i}=e.target.dataset;if(!c)return;cm[i][c]=c==='k'?+e.target.value:e.target.value;store.set('offers',cm);cmpr()});
+$('cmf').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){cm.splice(+b.dataset.x,1);store.set('offers',cm);cmform();cmpr();$('cma').focus()}});
+$('cma').addEventListener('click',()=>{if(cm.length<4)cm.push({n:'',k:cm[cm.length-1].k,g:'',t:'',b:''});cmform();cmpr();$('cn'+(cm.length-1)).focus()});cmform();
 const now=()=>{const z=S.A[S.A.length-1];return[z[1],z[2]/z[1]]};
 let ifd=false;
 function iff(){const[o,f]=now(),a=+$('oz').value,b=+$('fx').value,p=a*b/OZ*.875*S.f,d=p/S.c.p-1;$('ov').textContent=n(a)+' دولار';$('fv').textContent=b.toFixed(2)+' ج';$('rif').innerHTML=`<span>${IT[it][0]} يبقى حوالي</span><span class="num">${n(p*U())} ج</span><p>${Math.abs(d)<.0005?'<b>زي آخر سعر</b>':`<b class="${d>=0?'up':'down'}">${d>=0?'↑ أعلى':'↓ أقل'} من آخر سعر بـ ${p1(d)}</b>`}</p><dl><div><dt>من تغيّر الأوقية</dt><dd dir="ltr">${((a/o-1)*100||0).toFixed(1).replace('-0.0','0.0')}%</dd></div><div><dt>من تغيّر الدولار</dt><dd dir="ltr">${((b/f-1)*100||0).toFixed(1).replace('-0.0','0.0')}%</dd></div></dl><p class="m" style="margin-top:10px">مع ثبات فرق السوق المحلي. دي حسبة، مش توقع.</p>`}
@@ -219,7 +260,7 @@ $('ab1').addEventListener('click',()=>{const v=num($('av1').value),p=mkt();
   if(!(v>p*.3&&v<p*3)||Math.round(v)===Math.round(p)||als.length>9){err('av1',als.length>9?'وصلت لـ10 تنبيهات. امسح واحد الأول.':`اكتب سعر لجرام 21 غير السعر دلوقتي (${n(p)} ج).`);return}
   err('av1','');als=[...als.filter(a=>a.v!==v),{v,up:v>p}];$('av1').value='';alarm();try{if(window.Notification?.permission==='default')Notification.requestPermission()}catch{}});
 $('al1').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){als.splice(+b.dataset.x,1);alarm();$('av1').focus()}});
-const tshow=()=>$$('[data-t]').forEach(x=>x.hidden=x.dataset.t!==tool),TS=[['buy','هشتري'],...(BR?[['bars','السبايك']]:[]),['own','دهبي'],['zakat','الزكاة'],['alert','تنبيه السعر'],['if','ماذا لو؟'],['save','خطة تحويش']],tdraw=seg('ts',()=>TS,()=>tool,k=>nav('tools-'+k));
+const tshow=()=>$$('[data-t]').forEach(x=>x.hidden=x.dataset.t!==tool),TS=[['buy','هشتري'],...(BR?[['bars','السبايك']]:[]),['cmp','قارن المحلات'],['own','دهبي'],['zakat','الزكاة'],['alert','تنبيه السعر'],['if','ماذا لو؟'],['save','خطة تحويش']],tdraw=seg('ts',()=>TS,()=>tool,k=>nav('tools-'+k));
 /* الزكاة: كل العيارات بتتحول لقيمة، والنصاب قيمة 85 جرام */
 function zakat(){
   const E=$$('[data-z],#zc'),V=E.map(e=>{const v=num(e.value),ok=v==null||(v>=0&&v<=1e9);err(e.id,ok?'':'اكتب رقم من صفر وطالع');return ok?v||0:NaN}),R=$('rz');if(V.some(Number.isNaN)){R.textContent='صلّح الخانة اللي عليها علامة عشان نحسب.';return}
@@ -263,7 +304,7 @@ function show(anim){
   $('fac').innerHTML=row('الدولار قدام الجنيه',`من ${(o[2]/o[1]).toFixed(2)} إلى ${(z[2]/z[1]).toFixed(2)} ج في شهر`,Math.abs(fu)<.003?'<span class="m">ثابت تقريبًا</span>':E(fu))+Object.entries(M?FN:{}).map(([k,[a,D,s]])=>{const f=M.factors[k],g=f.v-f.prev;return row(a,`من ${f.prev.toFixed(D)}${s} إلى ${f.v.toFixed(D)}${s} في شهر`+(k==='gpr'?`، آخر قراءة ${dt(M.gpr_date,{day:'numeric',month:'long'})}`:''),Math.abs(f.corr)<.15?`<span class="m">${g>=0?'طالع':'نازل'}، علاقته ضعيفة</span>`:E(g*f.corr))}).join('');
   $('tab').innerHTML=[['جرام عيار 24',24/21],['جرام عيار 22',22/21],['جرام عيار 21',1],['جرام عيار 18',18/21],['جرام عيار 14',14/21],['ربع جنيه (2 جرام)',2],['نص جنيه (4 جرام)',4],['جنيه دهب (8 جرام)',8],['سبيكة 5 جرام',120/21],['سبيكة 10 جرام',240/21],['سبيكة 50 جرام',1200/21]].map(r=>`<tr><td>${r[0]}</td><td><b>${n(c*r[1])}</b></td><td>${n(c*r[1]*SPR)}</td></tr>`).join('');
   $('ozl').textContent=`الأوقية ${n(z[1])} دولار، والدولار ${(z[2]/z[1]).toFixed(2)} ج.`;$('shopn').textContent=shop?`الموقع كله ماشي على ${n(shop)} ج اللي كتبته. بيتلغي لوحده بكرة.`:`السعر التقديري دلوقتي ${n(c)} ج.`;$('rs').hidden=!shop;
-  draw(null,anim);daily();ans();fore();buy();mine();ifd?iff():ifset();ifd=true;save();zakat();people();narrow();gap();bars();alarm();
+  draw(null,anim);daily();ans();fore();buy();mine();ifd?iff():ifset();ifd=true;save();zakat();people();narrow();gap();bars();alarm();srcs();rec();cmpr();
 }
 /* محتوى ثابت */
 if(M){$('at').innerHTML=HS.map(h=>`<tr><td>${HN[h]}</td><td><b>${pc(M.h[h].base.hit)}</b></td><td>${pc(M.h[h].all.hit)}</td><td>${pc(M.h[h].usd_up)}</td></tr>`).join('');
@@ -276,12 +317,12 @@ trk();
 if(N){const z=N.items.length-N.up-N.down;$('nets').innerHTML=`<b class="up">ممكن يرفع: ${N.up}</b>، <b class="down">ممكن ينزّل: ${N.down}</b>، مش واضح: ${Math.max(0,z)}. آخر تحديث ${new Date(N.at.replace('Z',':00Z')).toLocaleString(L,{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}.${N.failed?.length?` مصادر ما وصلتش: ${esc(N.failed.join('، '))}.`:''}${Date.now()-new Date(N.at.replace('Z',':00Z'))>2*864e5?' <b class="down">الأخبار دي قديمة.</b>':''}`;$('meter').innerHTML=`<i style="flex:${N.up};background:var(--up)"></i><i style="flex:${Math.max(0,z)};background:var(--line)"></i><i style="flex:${N.down};background:var(--down)"></i>`}
 /* القوايم والتنقل */
 const IC={own:'<circle cx="12" cy="15" r="6"/><path d="M9 9 7 5l3-2h4l3 2-2 4M10 3l2 6 2-6"/>',home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',forecast:'<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/>',tools:'<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 13h7"/>',prices:'<path d="M12 3 21 12l-9 9-9-9zM12 8v8M9.500 10h4a1.500 1.500 0 0 1 0 3h-3"/>'},ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const VN={home:'الرئيسية',forecast:'التوقع',tools:'الأدوات',news:'الأخبار',prices:'الأسعار'};
-const MENU=[['forecast','التوقع',[['يوم بيوم','سعر متوقع لكل يوم جاي','days'],['توقع الـ100 جنيه','نطاق ضيق، وخمّن قصاد الموقع','100'],['أسبوع','قريب من التخمين','h5'],['شهر','نسبة الصحة ونطاق السعر','h21'],['3 شهور','أطول مدة','h63'],...(P?[['الناس بتقول إيه؟','توقعات من الصحف والسوشيال','people']]:[])]],['tools','الأدوات',[['هشتري','التكلفة ونقطة التعادل','buy'],...(BR?[['السبايك','مصنعية كل شركة','bars']]:[]),['تنبيه السعر','نقولك لما يوصل لرقمك','alert'],['دهبي','دفتر بمكسبك وخسارتك','own'],['الزكاة','عليك زكاة ولا لأ، وكام','zakat'],['ماذا لو؟','غيّر الدولار والأوقية','if'],['خطة تحويش','مبلغ ثابت كل شهر','save']]],['news','الأخبار',[['كل الأخبار','','all'],['أخبار الحروب','','war'],['أخبار الاقتصاد','','eco']]]];
-const dr=(v,L)=>`<div class="drop">${L.map(x=>`<a href="#${v}${x[2]?'-'+x[2]:''}">${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</a>`).join('')}</div>`,lk=k=>`<a href="#${k}" data-v="${k}">${VN[k]}</a>`;
+const VN={home:'الرئيسية',forecast:'التوقع',tools:'الأدوات',news:'الأخبار',prices:'الأسعار',record:'سجل التوقعات',about:'عن الموقع'},TAB=['home','forecast','tools','news','prices'];
+const MENU=[['forecast','التوقع',[['يوم بيوم','سعر متوقع لكل يوم جاي','days'],['توقع الـ100 جنيه','نطاق ضيق، وخمّن قصاد الموقع','100'],['أسبوع','قريب من التخمين','h5'],['شهر','نسبة الصحة ونطاق السعر','h21'],['3 شهور','أطول مدة','h63'],['هل توقعاتنا بتصيب؟','كل توقع قصاد اللي حصل','#record'],...(P?[['الناس بتقول إيه؟','توقعات من الصحف والسوشيال','people']]:[])]],['tools','الأدوات',[['هشتري','التكلفة ونقطة التعادل','buy'],...(BR?[['السبايك','مصنعية كل شركة','bars']]:[]),['تنبيه السعر','نقولك لما يوصل لرقمك','alert'],['قارن المحلات','أنهي عرض أوفر','cmp'],['دهبي','دفتر بمكسبك وخسارتك','own'],['الزكاة','عليك زكاة ولا لأ، وكام','zakat'],['ماذا لو؟','غيّر الدولار والأوقية','if'],['خطة تحويش','مبلغ ثابت كل شهر','save']]],['news','الأخبار',[['كل الأخبار','','all'],['أخبار الحروب','','war'],['أخبار الاقتصاد','','eco']]]];
+const dr=(v,L)=>`<div class="drop">${L.map(x=>`<a href="#${x[2]?.[0]==='#'?x[2].slice(1):v+(x[2]?'-'+x[2]:'')}">${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</a>`).join('')}</div>`,lk=k=>`<a href="#${k}" data-v="${k}">${VN[k]}</a>`;
 $('nav').innerHTML=`<div class="mi">${lk('home')}</div>`+MENU.map(m=>`<div class="mi"><button type="button" data-v="${m[0]}" aria-expanded="false">${m[1]}</button>${dr(m[0],m[2])}</div>`).join('')+`<div class="mi">${lk('prices')}</div>`;
-$('drawer').innerHTML=MENU.map(m=>`<h3 style="margin:8px 6px">${m[1]}</h3>${dr(m[0],m[2])}`).join('')+`<h3 style="margin:8px 6px">الأسعار</h3>${dr('prices',[['أسعار كل العيارات','',''],['الفجوة ودولار الصاغة','','gap'],['ظبط سعر الصايغ','','shop']])}`;
-$('tabs5').innerHTML=Object.keys(VN).map(k=>`<a href="#${k}" data-v="${k}">${ic(k)}${VN[k]}</a>`).join('');
+$('drawer').innerHTML=MENU.map(m=>`<h3 style="margin:8px 6px">${m[1]}</h3>${dr(m[0],m[2])}`).join('')+`<h3 style="margin:8px 6px">الأسعار</h3>${dr('prices',[['أسعار كل العيارات','',''],['الفجوة ودولار الصاغة','','gap'],['السعر ده جاي منين؟','','src'],['ظبط سعر الصايغ','','shop']])}<h3 style="margin:8px 6px">الموقع</h3>${dr('about',[['عن الموقع','بنحسب إزاي، والخصوصية','']])}`;
+$('tabs5').innerHTML=TAB.map(k=>`<a href="#${k}" data-v="${k}">${ic(k)}${VN[k]}</a>`).join('');
 $('links').innerHTML=[['forecast','شوف التوقع','نسبة الصحة لكل مدة','h63'],['tools','احسب قبل ما تشتري','هترجع فلوسك إمتى؟','buy'],['tools','سجّل دهبك','وتابع مكسبه وخسارته','own','own'],['news','أخبار النهارده',N?pl(N.items.length,['خبر واحد','خبرين','أخبار','خبر']):'مش متاحة دلوقتي','all']].map(x=>`<a class="card" href="#${x[0]}-${x[3]}">${ic(x[4]||x[0])}<h3>${x[1]}</h3><span class="m">${x[2]}</span></a>`).join('');
 const closeM=x=>$$('.mi>button').forEach(b=>b!==x&&b.setAttribute('aria-expanded','false'));
 const drawer=o=>{const D=$('drawer');if(o===!D.hidden)return;D.hidden=!o;D.style.top=document.querySelector('.bar').getBoundingClientRect().bottom+'px';$('burger').setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':'';[document.querySelector('main'),document.querySelector('footer'),$('tabs5')].forEach(e=>e.inert=o)};
@@ -300,9 +341,9 @@ function go(){
   Object.keys(VN).forEach(k=>$(k).hidden=k!==v);$$('[data-v]').forEach(e=>{const on=e.dataset.v===v;e.classList.toggle('on',on);if(e.tagName==='A')on?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current')});
   hd();fore();tdraw();tshow();nd();news();if(v==='home')draw(null,moved);if(v==='forecast')daily(true);
   $$('.pg').forEach(e=>e.hidden=hs!==ST);document.title=hs===ST?T0:(v==='home'?'':VN[v]+' - ')+'بوصلة الدهب';if(q)return;
-  const H=s==='shop'?$('shop'):/^h\d/.test(s)?$('hh'):s==='people'&&P?$('pph'):s==='100'&&M?$('nah'):s==='gap'?$('gah'):$(v).querySelector('h1,h2');
+  const H=s==='shop'?$('shop'):/^h\d/.test(s)?$('hh'):s==='people'&&P?$('pph'):s==='100'&&M?$('nah'):s==='gap'?$('gah'):s==='src'?$('srh'):$(v).querySelector('h1,h2');
   if(!first&&H){if(H!==$('shop'))H.tabIndex=-1;H.focus({preventScroll:true})}
-  if(H&&(s==='shop'||s==='people'||s==='100'||s==='gap'||/^h\d/.test(s)))H.scrollIntoView({block:s==='shop'?'center':'start'});else if(!first)scrollTo(0,0);
+  if(H&&(s==='shop'||s==='people'||s==='100'||s==='gap'||s==='src'||/^h\d/.test(s)))H.scrollIntoView({block:s==='shop'?'center':'start'});else if(!first)scrollTo(0,0);
 }
 document.addEventListener('click',e=>{if(!e.target.closest('.mi'))closeM();const a=e.target.closest('a[href^="#"]');if(!a)return;closeM();drawer(false);if(a.getAttribute('href')===location.hash){e.preventDefault();go()}});
 addEventListener('hashchange',go);
@@ -324,7 +365,7 @@ let cw=0;const ro=new ResizeObserver(()=>{if(C.clientWidth!==cw){cw=C.clientWidt
 const J=async u=>(await fetch(u,{signal:AbortSignal.timeout(8e3)})).json(),CU='/v1/currencies/xau.min.json';
 async function fresh(){
   const [x,y,g]=await Promise.allSettled([J('https://latest.currency-api.pages.dev'+CU),J('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest'+CU),J('https://api.gold-api.com/price/XAU')]);let ok=0;
-  for(const r of[x,y]){const j=r.value,l=raw[raw.length-1],a=j?.xau?.usd,b=j?.xau?.egp;if(/^\d{4}-\d\d-\d\d$/.test(j?.date)&&j.date>l[0]&&Math.abs(a/l[1]-1)<.25&&Math.abs(b/l[2]-1)<.6){raw=[...raw,[j.date,a,b]];ok=1}}
+  for(const r of[x,y]){const j=r.value,l=raw[raw.length-1],a=j?.xau?.usd,b=j?.xau?.egp;if(/^\d{4}-\d\d-\d\d$/.test(j?.date)&&j.date>l[0]&&Math.abs(a/l[1]-1)<.25&&Math.abs(b/l[2]-1)<.6){raw=[...raw,[j.date,a,b]];fxd=j.date;ok=1}}
   const p=g.value?.price,t=new Date(g.value?.updatedAt),l=raw[raw.length-1],fx=l[2]/l[1];
   if(g.value?.currency==='USD'&&Math.abs(p/l[1]-1)<.1&&Date.now()-t<36e5&&t.getUTCDay()%6){const d=t.toISOString().slice(0,10);if(d>=l[0]){raw=[...(d===l[0]?raw.slice(0,-1):raw),[d,p,p*fx]];live=t;ok=1}}
   if(ok)show();

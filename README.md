@@ -34,3 +34,4 @@
 ## صفحات جوجل والسبايك
 - `scripts/pages.py` بيكتب الأسعار جوه `index.html` وبيولّد `sabayek.html` و`hasba.html` و`zakat.html` و`tawaqo3.html` و`sitemap.xml` منه. عدّل `index.html` بس.
 - `scripts/bars.py` بيقرأ مرة في اليوم أقل مصنعية متاحة لكل شركة من متجر آي صاغة ويكتب `bars.js`.
+- `scripts/log.py` بيسجل توقع كل يوم في `daily.csv` ويحسم القديم، و`sejel.html` بتعرضه. ما تعدلش الملف ده بالإيد، لأن ده أساس الثقة في السجل.

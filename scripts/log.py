@@ -33,9 +33,24 @@ for h in M["h"]:
     D = [r for r in L if str(r["h"]) == h and r["date"] in ix and ix[r["date"]] + int(h) < len(px)]
     up = [px[ix[r["date"]] + int(h)] > px[ix[r["date"]]] for r in D]
     T["h"][h] = {"n": len(D), "base": sum((float(r["base"]) > .5) == u for r, u in zip(D, up)), "all": sum((float(r["all"]) > .5) == u for r, u in zip(D, up))}
+def after(d, h):
+    """اليوم رقم h من أيام التداول بعد d"""
+    e = date.fromisoformat(d)
+    while h:
+        e += timedelta(1); h -= e.weekday() < 5 and e.strftime("%m-%d") not in ("01-01", "12-25")
+    return e.isoformat()
+def rec(h):
+    """كل توقعات المدة h: اللي اتحسم منها، وآخر واحد لسه مستني. خطأ err0 هو خطأ اللي يقول «زي النهارده»"""
+    A = [r for r in Q if int(r["h"]) == h and r["date"] in ix]; D = [r for r in A if ix[r["date"]] + h < len(px)]; R = []
+    for r in D:
+        i = ix[r["date"]]; a, b, p = px[i + h], px[i], float(r["pred"]); ok = lambda k: float(r["lo" + k]) <= a <= float(r["hi" + k]) if r.get("lo" + k) else None
+        R.append({"m": r["date"], "d": P[i + h]["date"], "p": p, "a": a, "lo": float(r["lo90"] or r["lo"]), "hi": float(r["hi90"] or r["hi"]), "in": ok(""), "in90": ok("90"), "in100": ok("100"), "e": abs(p / a - 1), "e0": abs(b / a - 1)})
+    c = lambda k: [sum(x[k] is True for x in R), sum(x[k] is not None for x in R)]; w = A[-1] if A and A[-1] not in D else None
+    return {"n": len(R), "in": c("in"), "in90": c("in90"), "in100": c("in100"), "err": round(sum(x["e"] for x in R) / len(R), 5) if R else None, "err0": round(sum(x["e0"] for x in R) / len(R), 5) if R else None,
+            "rows": [{k: v for k, v in x.items() if k not in ("e", "e0")} for x in R[-60:]], "next": {"m": w["date"], "d": after(w["date"], h), "p": float(w["pred"]), "lo": float(w["lo90"] or w["lo"]), "hi": float(w["hi90"] or w["hi"])} if w else None}
 def day(r):
     i = ix[r["date"]] + 1; a = px[i]; ok = lambda lo, hi: float(r[lo]) <= a <= float(r[hi]) if r.get(lo) else None
     return {"d": P[i]["date"], "p": float(r["pred"]), "a": a, "in": ok("lo", "hi"), "in90": ok("lo90", "hi90"), "in100": ok("lo100", "hi100")}
 W = [day(r) for r in Q if str(r["h"]) == "1" and r["date"] in ix and ix[r["date"]] + 1 < len(px)]
-T["days"] = W[-30:]; T["hit"] = {k: [sum(x[k] is True for x in W), sum(x[k] is not None for x in W)] for k in ("in", "in90", "in100")}
+T["rec"] = {str(h): rec(h) for h in (1, 5, 21)}; T["days"] = W[-30:]; T["hit"] = {k: [sum(x[k] is True for x in W), sum(x[k] is not None for x in W)] for k in ("in", "in90", "in100")}
 open(f"{H}/../track.js", "w").write("window.TRACK=" + json.dumps(T) + ";\n"); print(T)
