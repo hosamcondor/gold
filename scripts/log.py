@@ -6,7 +6,7 @@ js = lambda n: json.loads(open(f"{H}/../{n}").read().split("=", 1)[1].rstrip(";\
 M = js("model.js")
 try: N = js("news.js")
 except Exception: N = {"net": ""}
-P = [r for r in csv.DictReader(open(f"{H}/history.csv")) if date.fromisoformat(r["date"]).weekday() < 5]
+P = [r for r in csv.DictReader(open(f"{H}/history.csv")) if date.fromisoformat(r["date"]).weekday() < 5 and r["date"][5:] not in ("01-01", "12-25")]  # أيام التداول بس
 ix = {r["date"]: i for i, r in enumerate(P)}; px = [float(r["xauegp"]) for r in P]
 K = ["date", "h", "base", "all", "news"]; L = list(csv.DictReader(open(F))) if os.path.exists(F) else []
 t = P[-1]["date"]

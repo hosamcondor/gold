@@ -1,7 +1,7 @@
 name: Update gold prices
 on:
-  # مصدر الأسعار بينزّل سعر اليوم بين 05:45 و06:45 UTC تقريبًا. المعاد التاني احتياطي
-  schedule: [{cron: "20 7 * * *"}, {cron: "20 10 * * *"}]
+  # مصدر الأسعار بينزّل سعر اليوم بين 05:45 و06:45 UTC تقريبًا. GitHub بيأخّر المواعيد ساعات، فبنشغّله كل 3 ساعات
+  schedule: [{cron: "37 */3 * * *"}]
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: update-gold}
