@@ -14,8 +14,9 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: "3.13"}
       - run: pip install -r scripts/requirements.txt
-      - run: cd scripts && python3 test_news.py && python3 test_calls.py
+      - run: cd scripts && python3 test_news.py && python3 test_calls.py && python3 test_local.py
       - {id: prices, run: python3 scripts/update.py, continue-on-error: true}
+      - {id: local, run: python3 scripts/local.py, continue-on-error: true}  # لو فشل بنكمل بآخر سعر، وتاريخه مكتوب في الموقع
       - {id: model, run: python3 scripts/model.py, continue-on-error: true}
       - {id: news, run: python3 scripts/news.py, continue-on-error: true}
       - {id: calls, run: python3 scripts/calls.py, continue-on-error: true}

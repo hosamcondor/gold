@@ -58,7 +58,9 @@ for h in (5, 21, 63):
 # لأن الحركة من الجمعة للاتنين أكبر: كل إجازة أسبوع بتتحسب 0.3 يوم زيادة (نفس المعادلة في days() في app.js وفي log.py)
 gap = np.r_[(g.index[1:] - g.index[:-1]).days.values >= 3, False]; cg = np.r_[0, np.cumsum(gap)]
 allg = pos[keep]; out["d"] = []
-W100 = 50 / (egp[now] / 31.1035 * .875 * 1.0352)  # نص نطاق الـ100 جنيه كنسبة من سعر جرام 21
+try: LF = json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "local.js")).read().split("=", 1)[1].rstrip(";\n"))["f"]
+except Exception: LF = 1.0465
+W100 = 50 / (egp[now] / 31.1035 * .875 * LF)  # نص نطاق الـ100 جنيه كنسبة من سعر جرام 21
 for h in range(1, 31):
     d = allg[allg + h < len(g)]; ret = np.log(egp[d + h] / egp[d]); s_ = scale(h)[d] * np.sqrt((h + .3 * (cg[d + h] - cg[d])) / (1.06 * h)); z = ret / s_
     md = np.full(len(d), np.nan); cv = md.copy(); c9 = md.copy(); n1 = md.copy(); n0 = md.copy()

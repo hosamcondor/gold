@@ -20,7 +20,9 @@ if fresh and not any(r["date"] == t for r in Q):
     while len(days) < 21:
         e += timedelta(1)
         if e.weekday() < 5 and e.strftime("%m-%d") not in ("01-01", "12-25"): days.append(e)
-    W = 50 / (.875 * 1.0352 / 31.1035)  # 50 جنيه في جرام 21، محسوبة على سعر الأوقية
+    try: LF = json.loads(open(f"{H}/../local.js").read().split("=", 1)[1].rstrip(";\n"))["f"]
+    except Exception: LF = 1.0465
+    W = 50 / (.875 * LF / 31.1035)  # 50 جنيه في جرام 21، محسوبة على سعر الأوقية
     def f(x, k, h):
         w = sum((b - a).days >= 3 for a, b in zip([date.fromisoformat(t), *days], days[:h]))
         return round(px[-1] * math.exp(x[k] * x["s"] * math.sqrt((h + .3 * w) / (1.06 * h))), 1)
