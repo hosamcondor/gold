@@ -196,6 +196,19 @@ function srcs(){
   $('srb').innerHTML=`<b class="${c}">${t}</b>${shop?' الأرقام ماشية دلوقتي على سعر الصايغ اللي كتبته.':''}`;
   $('srd').innerHTML=[['الأوقية العالمية',live?`لحظي، ${hm(live)}`:dt(S.c.d)],['الدولار بالجنيه','سعر يوم '+dt(fxd,{day:'numeric',month:'long'})],['فرق السوق المصري',LC?hm(new Date(LC.at.replace('Z',':00Z'))):'تقديري ثابت'],['المصنعية والضريبة والدمغة','مش داخلين']].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
 }
+/* ليه السعر اتحرك: السعر = الأوقية × الدولار × فرق السوق، فالتغيير بيتقسم بينهم بالجنيه ومجموعهم هو التغيير بالظبط */
+let wh=1;
+const split=(a,b)=>{const p0=a[2],p1=b[2],t=Math.log(p1/p0),m=Math.abs(t)<1e-9?p0:(p1-p0)/t;return[m*Math.log(b[1]/a[1]),m*Math.log((b[2]/b[1])/(a[2]/a[1]))]};
+function why(){
+  const A=S.A,b=A[A.length-1],a=A[A.length-1-wh],k=S.f*.875/OZ*U(),[go,gf]=split(a,b).map(x=>x*k),d=go+gf,r=b[2]/a[2]-1,ro=b[1]/a[1]-1,rf=(b[2]/b[1])/(a[2]/a[1])-1,flat=Math.abs(r)<.0005,w=(x,m='زاد',f='نزل')=>x>=0?m:f,D=x=>dt(x,{day:'numeric',month:'long'}),late=b[0]>fxd;
+  const P=A.slice(-260-wh),Q=P.slice(wh).map((x,i)=>Math.abs(x[2]/P[i][2]-1)),z=Q.filter(x=>x<Math.abs(r)).length/Q.length,same=go*gf>=0,top=Math.abs(go)>=Math.abs(gf);
+  const fo=`الأوقية العالمية ${w(ro,'زادت','نزلت')} ${p1(ro)}`,ff=`الدولار قدام الجنيه ${w(rf)} ${p1(rf)}`,tiny=x=>Math.abs(x)<.0005;
+  const txt=tiny(ro)&&tiny(rf)?'الأوقية والدولار شبه ثابتين.':late&&wh===1?`السبب: ${fo}. سعر الدولار لسه بتاع يوم ${D(fxd)}.`:tiny(rf)?`السبب: ${fo}، والدولار شبه ثابت.`:tiny(ro)?`السبب: ${ff}، والأوقية شبه ثابتة.`:same?`السبب الأكبر: ${top?fo:ff}. وكمان ${top?ff:fo}.`:flat?`${fo}، و${ff}، فلغوا بعض تقريبًا.`:`السبب: ${top?fo:ff}. بس ${top?ff:fo}، فقلل ${d>=0?'الزيادة':'النزول'}.`;
+  const H=Object.fromEntries((LC?.hist||[]).filter(h=>Array.isArray(h)&&h[1]>0)),la=H[a[0]],lb=H[b[0]],gl=!shop&&la&&lb?b[2]*.875/OZ*U()*(lb-la):null,mx=Math.max(Math.abs(go),Math.abs(gf),Math.abs(gl||0),1e-9);
+  const bar=(t,v,s)=>`<div class="wb"><span>${t}${s?`<small>${s}</small>`:''}</span><i><u class="${v>=0?'p':'m'}" style="--p:${Math.abs(v)/mx*50}%"></u></i><b class="${Math.round(v)===0?'':v>0?'up':'down'}">${Math.round(v)===0?'0':(v>0?'+':'−')+n(Math.abs(v))} ج</b></div>`;
+  $('why').innerHTML=`<p class="whd">${IT[it][0]} ${Math.round(d)===0?'<b>ثابت تقريبًا</b>':`<b class="${d>=0?'up':'down'}">${d>=0?'↑ زاد':'↓ نزل'} ${n(Math.abs(d))} ج</b>`} من يوم ${D(a[0])} ليوم ${D(b[0])}.</p><p>${txt} ${z>=.95?'<b>ودي حركة كبيرة جدًا عن المعتاد.</b>':z>=.8?'<b>ودي حركة أكبر من المعتاد.</b>':'ودي حركة عادية.'}</p>`+bar('من الأوقية',go)+bar('من الدولار',gf,late?`سعر يوم ${D(fxd)}`:'')+(gl==null?'':bar('من فرق السوق المصري',gl,'مش داخل في الرقم اللي فوق'))+(gl==null&&!shop?`<p class="m" style="margin:10px 0 0">الحسبة دي من غير تغيّر فرق السوق المصري${LC?.hist?.length?`، لأننا بدأنا نسجله من ${D(LC.hist[0][0])}. هيظهر هنا لما يبقى متسجل في اليومين`:''}.</p>`:'');
+}
+seg('wr',()=>[[1,'آخر يوم'],[5,'أسبوع'],[21,'شهر']],()=>wh,k=>{wh=+k;why()});
 /* سجل التوقعات */
 let rhz=1;const RN={1:'تاني يوم عمل',5:'بعد أسبوع',21:'بعد شهر'};
 function rec(){
@@ -295,7 +308,7 @@ const FN={dxy:['مؤشر الدولار العالمي',1,''],tnx:['الفايد
 function show(anim){
   calc();S.days=days();const u=U(),c=S.c.p,d=(c-S.prev.p)*u,z=S.A[S.A.length-1],o=S.A[S.A.length-22],gu=z[1]/o[1]-1,fu=(z[2]/z[1])/(o[2]/o[1])-1,tot=z[2]/o[2]-1,w=x=>x>=0?'زاد':'نزل',m3=M?.h[63].base;
   $('headn').textContent=m3?`للمعلومة: من 2006 السعر زاد في ${Math.round(m3.hit*100)} فترة من كل 100 فترة مدتها 3 شهور، ونزل أو ثبت في ${100-Math.round(m3.hit*100)}. ده تاريخ، مش وعد.`:'';$('plab').textContent=`تشتري ${IT[it][0]} بـ`;
-  price();obj();$('sellp').textContent=`وتبيعه للصايغ بحوالي ${n(c*u*SPR)} ج`;$('chg').innerHTML=`<b class="${d>=0?'up':'down'}">${d>=0?'↑ زاد':'↓ نزل'} ${n(Math.abs(d))} ج</b> عن آخر يوم عمل`;
+  price();obj();$('sellp').textContent=`وتبيعه للصايغ بحوالي ${n(c*u*SPR)} ج`;$('chg').innerHTML=`${Math.round(d)===0?'<b>ثابت</b>':`<b class="${d>=0?'up':'down'}">${d>=0?'↑ زاد':'↓ نزل'} ${n(Math.abs(d))} ج</b>`} عن آخر يوم عمل. <a href="#home-why">ليه؟</a>`;
   const age=(Date.now()-new Date(S.c.d+'T12:00'))/864e5;const old=age>3.5;$('when').textContent='أسعار '+dt(S.c.d);$('age').textContent=old?`السعر ده من ${dt(S.c.d)} وبقى قديم. اسأل الصايغ قبل أي قرار.`:live?`سعر لحظي الساعة ${live.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}، بدولار آخر تحديث`:'أسعار '+dt(S.c.d);$('age').classList.toggle('old',old);$('ph').textContent=old?'آخر أسعار عندنا':'أسعار '+dt(S.c.d,{day:'numeric',month:'long'});const ma=M?(new Date(S.c.d)-new Date(M.asof))/864e5:0;$('mage').hidden=!(ma>5);$('mage').textContent=ma>5?`التوقع محسوب من ${dt(M.asof)} ولسه ما اتحدثش.`:'';$('ct').textContent='حركة '+IT[it][0]+' بالجنيه';
   $('sum').textContent=`أسعار ${dt(S.c.d)}. السعر ${c>S.c.a?'أعلى':'أقل'} من متوسط آخر 10 شهور بـ ${p1(c/S.c.a-1)}، وده وصف مش إشارة شراء أو بيع.`;
   const tk=(a,v,x)=>`<span>${a}<b>${v}</b>${x==null?'':` <b class="${x>=0?'up':'down'}">${x>=0?'↑':'↓'} ${p1(x)}</b>`}</span>`,pv=S.A[S.A.length-2],line=tk('عيار 21',n(c)+' ج',c/S.prev.p-1)+tk('عيار 24',n(c*24/21)+' ج')+tk('عيار 18',n(c*18/21)+' ج')+tk('جنيه دهب',n(c*8)+' ج')+tk('الأوقية',n(z[1])+' $',z[1]/pv[1]-1)+tk('دولار الصاغة',(z[2]/z[1]*S.c.p/base()).toFixed(2)+' ج')+tk('الدولار',(z[2]/z[1]).toFixed(2)+' ج',(z[2]/z[1])/(pv[2]/pv[1])-1)+Object.entries(M?FN:{}).map(([k,f])=>tk(f[0],M.factors[k].v.toFixed(f[1])+f[2])).join('');$('tick').innerHTML=line+line;
@@ -304,7 +317,7 @@ function show(anim){
   $('fac').innerHTML=row('الدولار قدام الجنيه',`من ${(o[2]/o[1]).toFixed(2)} إلى ${(z[2]/z[1]).toFixed(2)} ج في شهر`,Math.abs(fu)<.003?'<span class="m">ثابت تقريبًا</span>':E(fu))+Object.entries(M?FN:{}).map(([k,[a,D,s]])=>{const f=M.factors[k],g=f.v-f.prev;return row(a,`من ${f.prev.toFixed(D)}${s} إلى ${f.v.toFixed(D)}${s} في شهر`+(k==='gpr'?`، آخر قراءة ${dt(M.gpr_date,{day:'numeric',month:'long'})}`:''),Math.abs(f.corr)<.15?`<span class="m">${g>=0?'طالع':'نازل'}، علاقته ضعيفة</span>`:E(g*f.corr))}).join('');
   $('tab').innerHTML=[['جرام عيار 24',24/21],['جرام عيار 22',22/21],['جرام عيار 21',1],['جرام عيار 18',18/21],['جرام عيار 14',14/21],['ربع جنيه (2 جرام)',2],['نص جنيه (4 جرام)',4],['جنيه دهب (8 جرام)',8],['سبيكة 5 جرام',120/21],['سبيكة 10 جرام',240/21],['سبيكة 50 جرام',1200/21]].map(r=>`<tr><td>${r[0]}</td><td><b>${n(c*r[1])}</b></td><td>${n(c*r[1]*SPR)}</td></tr>`).join('');
   $('ozl').textContent=`الأوقية ${n(z[1])} دولار، والدولار ${(z[2]/z[1]).toFixed(2)} ج.`;$('shopn').textContent=shop?`الموقع كله ماشي على ${n(shop)} ج اللي كتبته. بيتلغي لوحده بكرة.`:`السعر التقديري دلوقتي ${n(c)} ج.`;$('rs').hidden=!shop;
-  draw(null,anim);daily();ans();fore();buy();mine();ifd?iff():ifset();ifd=true;save();zakat();people();narrow();gap();bars();alarm();srcs();rec();cmpr();
+  draw(null,anim);daily();ans();fore();buy();mine();ifd?iff():ifset();ifd=true;save();zakat();people();narrow();gap();bars();alarm();srcs();rec();cmpr();why();
 }
 /* محتوى ثابت */
 if(M){$('at').innerHTML=HS.map(h=>`<tr><td>${HN[h]}</td><td><b>${pc(M.h[h].base.hit)}</b></td><td>${pc(M.h[h].all.hit)}</td><td>${pc(M.h[h].usd_up)}</td></tr>`).join('');
@@ -341,9 +354,9 @@ function go(){
   Object.keys(VN).forEach(k=>$(k).hidden=k!==v);$$('[data-v]').forEach(e=>{const on=e.dataset.v===v;e.classList.toggle('on',on);if(e.tagName==='A')on?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current')});
   hd();fore();tdraw();tshow();nd();news();if(v==='home')draw(null,moved);if(v==='forecast')daily(true);
   $$('.pg').forEach(e=>e.hidden=hs!==ST);document.title=hs===ST?T0:(v==='home'?'':VN[v]+' - ')+'بوصلة الدهب';if(q)return;
-  const H=s==='shop'?$('shop'):/^h\d/.test(s)?$('hh'):s==='people'&&P?$('pph'):s==='100'&&M?$('nah'):s==='gap'?$('gah'):s==='src'?$('srh'):$(v).querySelector('h1,h2');
+  const H=s==='shop'?$('shop'):/^h\d/.test(s)?$('hh'):s==='people'&&P?$('pph'):s==='100'&&M?$('nah'):s==='gap'?$('gah'):s==='src'?$('srh'):s==='why'?$('whh'):$(v).querySelector('h1,h2');
   if(!first&&H){if(H!==$('shop'))H.tabIndex=-1;H.focus({preventScroll:true})}
-  if(H&&(s==='shop'||s==='people'||s==='100'||s==='gap'||s==='src'||/^h\d/.test(s)))H.scrollIntoView({block:s==='shop'?'center':'start'});else if(!first)scrollTo(0,0);
+  if(H&&(s==='shop'||s==='people'||s==='100'||s==='gap'||s==='src'||s==='why'||/^h\d/.test(s)))H.scrollIntoView({block:s==='shop'?'center':'start'});else if(!first)scrollTo(0,0);
 }
 document.addEventListener('click',e=>{if(!e.target.closest('.mi'))closeM();const a=e.target.closest('a[href^="#"]');if(!a)return;closeM();drawer(false);if(a.getAttribute('href')===location.hash){e.preventDefault();go()}});
 addEventListener('hashchange',go);

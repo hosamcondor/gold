@@ -1,6 +1,6 @@
 """يكتب الأسعار جوه index.html نفسه عشان محركات البحث تقراها من غير جافاسكريبت، ويعمل صفحة لكل موضوع وخريطة الموقع.
 index.html هو الأصل اللي بيتعدل بالإيد. الصفحات التانية بتتولد منه، فما تتعدلش."""
-import csv, hashlib, html, json, os, re
+import csv, hashlib, html, json, math, os, re
 from datetime import date
 H = os.path.dirname(os.path.abspath(__file__)); R = f"{H}/.."; BASE = "https://hosamcondor.github.io/gold/"
 js = lambda f: json.loads(open(f"{R}/{f}").read().split("=", 1)[1].rstrip(";\n"))
@@ -45,6 +45,10 @@ def results(s):
     q = r["next"]; s = fill(s, "rn", f"<p>اتسجل على سعر يوم {dm(q['m'])}، وهيتحسم يوم {dm(q['d'])}. النطاق {n(q['lo'] * k)} إلى {n(q['hi'] * k)} ج، والسعر المتوقع {n(q['p'] * k)} ج.</p>" if q else "<p>مفيش توقع مستني دلوقتي.</p>")
     ok = lambda a: a["in"] if a["in90"] is None else a["in90"]
     s = fill(s, "rt", "<table><thead><tr><th>اليوم</th><th>النطاق</th><th>توقعنا</th><th>الفعلي</th><th>صح؟</th></tr></thead><tbody>" + "".join(f"<tr><td>{dm(a['d'])}</td><td>{n(a['lo'] * k)} إلى {n(a['hi'] * k)}{' (80%)' if a['in90'] is None else ''}</td><td>{n(a['p'] * k)}</td><td>{n(a['a'] * k)}</td><td>{'جوه' if ok(a) else 'بره'} النطاق</td></tr>" for a in r["rows"][::-1]) + "</tbody></table>")
+    A = [r for r in csv.DictReader(open(f"{H}/history.csv"))][-9:]; z = A[-1]; a = [r for r in A[:-1] if date.fromisoformat(r["date"]).weekday() < 5][-1]  # آخر يوم عمل قبله، زي calc في app.js
+    o0, o1, e0, e1 = float(a["xauusd"]), float(z["xauusd"]), float(a["xauegp"]), float(z["xauegp"]); t = math.log(e1 / e0); m = (e0 if abs(t) < 1e-9 else (e1 - e0) / t) * k
+    go, gf = m * math.log(o1 / o0), m * math.log((e1 / o1) / (e0 / o0)); sg = lambda v: f"{'+' if v > 0 else '−' if v < 0 else ''}{n(abs(v))} ج"
+    s = fill(s, "why", f"<p>جرام 21 {'زاد' if go + gf >= 0 else 'نزل'} {n(abs(go + gf))} ج من يوم {dm(a['date'])} ليوم {dm(z['date'])}: من الأوقية العالمية {sg(go)}، ومن الدولار قدام الجنيه {sg(gf)}.</p>")
     N = js("news.js"); s = fill(s, "nets", f"ممكن يرفع: {N['up']}، ممكن ينزّل: {N['down']}، مش واضح: {max(0, len(N['items']) - N['up'] - N['down'])}.")
     try: W = next(w for w in js("bars.js")["w"] if w[0] == 10)
     except Exception: return s
