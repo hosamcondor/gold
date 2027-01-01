@@ -15,7 +15,9 @@ def load(sym):
     return s[~s.index.duplicated(keep="last")]
 g = load("GC=F"); raw = {k: load(s) for k, s in {"dxy": "DX-Y.NYB", "tnx": "^TNX", "vix": "^VIX", "oil": "CL=F", "fx": "EGP=X"}.items()}
 al = lambda k: raw[k].reindex(g.index, method="ffill", limit=5)
-fx = al("fx"); fx = fx.where((fx / fx.rolling(11, center=True, min_periods=1).median() - 1).abs() < .15).ffill()
+fx = al("fx")  # قراءة الدولار الشاذة بتتشال من غير ما نبص على أيام بعدها: بنقبل القفزة لو السعر الجديد ثبت 3 أيام
+calm = (fx / fx.rolling(11, min_periods=1).median() - 1).abs() < .15; held = ((fx / fx.shift(1) - 1).abs() < .1) & ((fx / fx.shift(2) - 1).abs() < .1)
+fx = fx.where(calm | held).ffill()
 sh = xlrd.open_workbook(file_contents=get("https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls")).sheet_by_index(0)
 hd = sh.row_values(0); R = [sh.row_values(i) for i in range(1, sh.nrows)]
 gp = pd.Series([float(r[hd.index("GPRD")] or "nan") for r in R], index=pd.to_datetime([str(r[0])[:8] for r in R])).dropna().rolling(7).mean().dropna()
