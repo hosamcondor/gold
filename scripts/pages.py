@@ -1,6 +1,6 @@
 """يكتب الأسعار جوه index.html نفسه عشان محركات البحث تقراها من غير جافاسكريبت، ويعمل صفحة لكل موضوع وخريطة الموقع.
 index.html هو الأصل اللي بيتعدل بالإيد. الصفحات التانية بتتولد منه، فما تتعدلش."""
-import csv, html, json, os, re
+import csv, hashlib, html, json, os, re
 from datetime import date
 H = os.path.dirname(os.path.abspath(__file__)); R = f"{H}/.."; BASE = "https://hosamcondor.github.io/gold/"
 js = lambda f: json.loads(open(f"{R}/{f}").read().split("=", 1)[1].rstrip(";\n"))
@@ -33,6 +33,8 @@ if __name__ == "__main__":
     s = open(f"{R}/index.html").read()
     s = sub(s, r'(?<=<div class="num" id="price" aria-live="off">).*?(?=</div>)', f"{n(p)} ج"); s = sub(s, r'(?<=<span id="sellp">).*?(?=</span>)', f"وتبيعه للصايغ بحوالي {n(p * spr)} ج")
     s = sub(s, r'(?<=<span id="age">).*?(?=</span>)', f"أسعار {day}"); s = sub(s, r'(?<=<tbody id="tab">).*?(?=</tbody>)', tab); s = sub(s, r'(?<=<h2 id="ph">).*?(?=</h2>)', f"أسعار {day}")
+    for f in ("app.js", "style.css"):  # رقم نسخة، عشان المتصفح ما يخلطش صفحة جديدة بكود قديم
+        v = hashlib.sha256(open(f"{R}/{f}", "rb").read()).hexdigest()[:8]; s = sub(s, rf'(?<="){re.escape(f)}(?:\?v=\w+)?(?=")', f"{f}?v={v}")
     s = head(s, "index.html"); open(f"{R}/index.html", "w").write(s)
     for f, (st, _, _, h1, intro) in T.items():
         if f == "index.html": continue

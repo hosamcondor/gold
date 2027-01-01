@@ -332,9 +332,11 @@ async function fresh(){
 /* تثبيت كتطبيق */
 if('serviceWorker'in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 {let ev=null;const U=navigator.userAgent,app=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(U)||(/Macintosh/.test(U)&&navigator.maxTouchPoints>1),inapp=/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Messenger/i.test(U),pc=!ios&&!/Android|Mobile/.test(U);
-const gone=()=>{$('inst').hidden=$('dl').hidden=true;if($('dlg').open)$('dlg').close()};
-$('inst').hidden=$('dl').hidden=!!app;$('instb').hidden=false;$('insth').textContent='أيقونة على الشاشة ويفتح على طول، من غير متجر.';
+const gone=()=>{$('inst').hidden=true;if($('dlg').open)$('dlg').close()};
+$('inst').hidden=!!app;if(app)$('dl').textContent='شارك التطبيق';$('instb').hidden=false;$('insth').textContent='أيقونة على الشاشة ويفتح على طول، من غير متجر.';
 const get=async()=>{
+  if(app){const url=new URL('./',location.href).href;try{if(navigator.share){await navigator.share({title:'بوصلة الدهب',text:'سعر الدهب النهارده في مصر',url});return}}catch(e){if(e.name==='AbortError')return}
+    $('dlt').textContent='التطبيق متثبت عندك';$('dls').innerHTML='<li>عشان تبعته لحد، انسخ اللينك ده:<br><b dir="ltr" style="user-select:all;overflow-wrap:anywhere">'+esc(url)+'</b></li>';$('dlg').showModal();return}
   if(ev){const e=ev;ev=null;e.prompt();await e.userChoice;return}
   const L=inapp?[ios?'إنت فاتح من جوه تطبيق تاني. من القايمة اختار «فتح في Safari».':'إنت فاتح من جوه تطبيق تاني. من القايمة اختار «فتح في Chrome».','دوس «حمّل التطبيق» هناك تاني.']:ios?['دوس زرار المشاركة (مربع وفيه سهم لفوق).','اختار «إضافة إلى الشاشة الرئيسية».','دوس «إضافة».']:pc?['دوس علامة التثبيت اللي في آخر خانة العنوان، أو افتح قايمة المتصفح.','اختار «تثبيت».','لو مش موجودة، جرب من Chrome أو Edge.']:['افتح قايمة المتصفح (⋮).','اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».','دوس «تثبيت». لو التطبيق متثبت عندك، هتلاقيه وسط تطبيقاتك.'];
   $('dls').innerHTML=L.map(x=>`<li>${x}</li>`).join('');$('dlg').showModal();
