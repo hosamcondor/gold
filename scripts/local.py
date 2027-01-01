@@ -23,8 +23,9 @@ def pick(P, world, old):
 def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (gold price site)"}), timeout=30).read().decode()
 if __name__ == "__main__":
     F = f"{H}/../local.js"
-    try: old = json.loads(open(F).read().split("=", 1)[1].rstrip(";\n"))["f"]
-    except Exception: old = None
+    try: O = json.loads(open(F).read().split("=", 1)[1].rstrip(";\n"))
+    except Exception: O = {}
+    old = O.get("f")
     r = list(csv.DictReader(open(f"{H}/history.csv")))[-1]; oz = float(r["xauusd"]); fx = float(r["xauegp"]) / oz
     try: oz = float(json.loads(get("https://api.gold-api.com/price/XAU"))["price"])
     except Exception as e: print("live ounce failed", e)
@@ -34,4 +35,7 @@ if __name__ == "__main__":
         except Exception as e: print("failed", u, repr(e)[:120])
     d = pick(P, oz * fx / 31.1035 * .875, old); print(P, d)
     if not d: sys.exit("no usable local price")
-    open(F, "w").write("window.LOCAL=" + json.dumps({"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "oz": oz, **d}, ensure_ascii=False) + ";\n")
+    T = datetime.now(timezone.utc); t = T.strftime("%Y-%m-%d"); hist = [h for h in O.get("hist", []) if h[0] != t]
+    if T.weekday() < 5: hist.append([t, d["f"]])  # آخر قراءة في كل يوم تداول
+    d["hist"] = hist[-90:]
+    open(F, "w").write("window.LOCAL=" + json.dumps({"at": T.strftime("%Y-%m-%dT%H:%MZ"), "oz": oz, **d}, ensure_ascii=False) + ";\n")

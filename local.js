@@ -1,1 +1,1 @@
-window.LOCAL={"at": "2027-01-01T12:15Z", "oz": 3577.629883, "buy": 5568.6, "sell": 5603.6, "f": 1.0445, "spr": 0.99375, "src": [["آي صاغة", "https://market.isagha.com/prices", 5615.0, 5565.0], ["جولدن سيركل", "https://golden-circle.net/ar/prices", 5592.21, 5572.21]]};
+window.LOCAL={"at": "2027-01-01T12:20Z", "oz": 3577.629883, "buy": 5568.6, "sell": 5603.6, "f": 1.0445, "spr": 0.99375, "src": [["آي صاغة", "https://market.isagha.com/prices", 5615.0, 5565.0], ["جولدن سيركل", "https://golden-circle.net/ar/prices", 5592.2, 5572.2]], "hist": [["2027-01-01", 1.0445]]};
