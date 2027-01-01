@@ -88,6 +88,12 @@ function days(){
   while(R.length<M.d.length){d.setDate(d.getDate()+1);const w=d.getDay(),k=iso(d);if(w===0||w===6||/-(01-01|12-25)$/.test(k))continue;if((d-last)/864e5>2.5)wk++;last=+d;const x=M.d[R.length],h=R.length+1,s=x.s*Math.sqrt((h+.3*wk)/(1.06*h)),f=z=>S.c.p*Math.exp(z*s);R.push({s,d:k,p:f(x.m),lo:f(cf===90?x.lo90:x.lo),hi:f(cf===90?x.hi90:x.hi),x,ev:EV.find(e=>e[0]===k)?.[1]})}
   return R;
 }
+// أيام الإجازة بين آخر سعر وأول يوم متوقع
+function shut(){
+  const R=[],q=S.days[0];if(!q)return'';
+  for(const d=new Date(S.c.d+'T12:00');;){d.setDate(d.getDate()+1);const k=iso(d);if(k>=q.d)break;R.push(dt(k,{weekday:'long',day:'numeric',month:'long'})+(/-01-01$/.test(k)?' (راس السنة)':/-12-25$/.test(k)?' (الكريسماس)':''))}
+  return R.length?`<b>${R.join(' و')}:</b> بورصة الدهب العالمية مقفولة، فالسعر غالبًا هيفضل قريب من آخر سعر، <b>${n(S.c.p*U())} ج</b>. محلات الصاغة ممكن تغيّر سعرها شوية.`:'';
+}
 const chip=(q,i,on)=>`<button type="button" data-i="${i}" aria-pressed="${on}"><span>${dt(q.d,{weekday:'long'})}</span><span class="m">${dt(q.d,{day:'numeric',month:'long'})}</span><b>${n(q.p*U())}</b>${q.ev?'<i title="يوم فيه حدث مهم"></i>':''}</button>`;
 function daily(scroll){
   if(!M)return;
@@ -96,6 +102,7 @@ function daily(scroll){
   $('ds').innerHTML=R.map((q,i)=>chip(q,i,i===di)).join('');$('d5').innerHTML=R.slice(0,5).map((q,i)=>chip(q,i,false)).join('');
   $('d5n').textContent=`السعر المتوقع لأول يوم قريب من آخر سعر لأن حركة اليوم الواحد صعب تتوقع. الخطأ المعتاد لأول يوم حوالي ${n(R[0].p*u*R[0].x.err)} ج، وبيكبر كل ما نبعد.`;
   const a=M.d[0],b=M.d[M.d.length-1];$('dnote').textContent=`في الاختبار، السعر المتوقع ما كانش أدق من إننا نقول «السعر هيفضل زي النهارده» بفرق يُذكر. الخطأ المعتاد ${p1(a.err)} لأول يوم و${p1(b.err)} لليوم الـ30. اعتمد على النطاق أكتر من الرقم.`;
+  for(const k of['sh5','shd']){$(k).innerHTML=shut();$(k).hidden=!shut()}
   $('dp').disabled=di===0;$('dx').disabled=di===R.length-1;dchart();
   if(scroll){const e=$('ds'),b=e.children[di];e.scrollTo({left:b.offsetLeft-e.clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'})}
 }
@@ -132,6 +139,7 @@ const cdf=(q,v)=>{const z=Math.log(v/S.c.p)/q.s,Q=q.x.q;if(z<=Q[0])return 0;if(z
 const win=(q,lo,w)=>Math.max(.001,cdf(q,lo+w)-cdf(q,lo)),mid=(q,w)=>Math.round((q.p-w/2)/5)*5,pts=p=>Math.round(10/p),rg=(a,w)=>`${n(a)} إلى ${n(a+w)} ج`;
 function narrow(){
   if(!M||!M.d[0].q)return $('nar').hidden=true;
+  const c=shut().replace(n(S.c.p*U())+' ج',n(S.c.p)+' ج');$('shn').innerHTML=c;$('shn').hidden=!c;
   const D=S.days,q=D[0],lo=mid(q,nwd),p=win(q,lo,nwd),dn=(q,o={weekday:'long',day:'numeric',month:'long'})=>dt(q.d,o),t=M.d[0].n100,h=T?.hit?.in100;
   $('n1').innerHTML=`<span>${dn(q)}</span><span class="num rg">${rg(lo,nwd)}</span><p>احتمال يصيب <b>${pc(p)}</b>، يعني من كل 100 مرة هيصيب حوالي ${Math.round(p*100)} ويغلط ${100-Math.round(p*100)}.</p>`;
   $('nt').innerHTML=[1,2,3,4,9,20].map(i=>{const q=D[i],a=mid(q,nwd);return `<tr><td>${dn(q)}</td><td>${rg(a,nwd)}</td><td><b>${pc(win(q,a,nwd))}</b></td></tr>`}).join('');
